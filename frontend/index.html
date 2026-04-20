@@ -1,0 +1,2936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Email AIRIS - Command Center Pro</title>
+    <link rel="icon" href="data:,">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            /* Spark Dark Theme Palette - Keep for general UI */
+            --spark-bg: #1a1c1e;
+            --spark-sidebar: #121416;
+            --spark-card: #25282c;
+            --spark-card-hover: #2e3238;
+            --spark-border: rgba(255,255,255,0.06);
+            --spark-text-main: #e1e1e6;
+            --spark-text-dim: #9ba1a6;
+            --spark-accent: #3478f6; /* Azul Spark */
+            --spark-accent-soft: rgba(52, 120, 246, 0.1);
+            
+            /* Inspector Light Mode - Mimicking Gmail */
+            --ins-bg: #ffffff; /* White background for inspector */
+            --ins-text-primary: #202124; /* Primary dark text for Gmail */
+            --ins-text-secondary: #5f6368; /* Secondary gray text for Gmail */
+            --ins-border: rgba(0,0,0,0.06); /* Subtle border */
+            --ins-header-bg: #ffffff; /* Header background */
+            --ins-action-outline-border: #dadce0; /* Border for outline buttons */
+            --ins-action-outline-hover-bg: rgba(60,64,67,0.04);
+            --ins-action-outline-hover-border: #d2d4d7;
+            --ins-avatar-bg: #202124; /* Placeholder for sender avatars */
+            --ins-sender-info-text: #202124;
+            --ins-date-text: #5f6368;
+            --ins-bubble-text: #3c4043; /* Text inside message body */
+        }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--spark-bg); 
+            color: var(--spark-text-main); 
+            overflow: hidden; 
+            height: 100vh; 
+            display: flex; 
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .apple-sidebar { 
+            width: 320px; 
+            background: var(--spark-sidebar); 
+            border-right: 1px solid var(--spark-border); 
+            display: flex; 
+            flex-direction: column; 
+            z-index: 40; 
+            flex-shrink: 0; 
+            position: relative;
+        }
+        
+        .sidebar-resizer { 
+            position: absolute; 
+            right: -3px; 
+            top: 0; 
+            bottom: 0; 
+            width: 6px; 
+            cursor: col-resize; 
+            z-index: 50; 
+            transition: background 0.2s;
+        }
+        .sidebar-resizer:hover { background: var(--spark-accent); opacity: 0.5; }
+
+        .sidebar-item { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 12px 20px; 
+            border-radius: 12px; 
+            margin: 2px 16px; 
+            transition: all 0.2s ease; 
+            cursor: pointer; 
+            color: var(--spark-text-dim);
+            font-weight: 600;
+        }
+        .sidebar-item:hover { background: rgba(255,255,255,0.04); color: var(--spark-text-main); }
+        .sidebar-item.active { background: var(--spark-accent-soft); color: var(--spark-accent); }
+        
+        .sidebar-subitem {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 20px 8px 44px;
+            border-radius: 10px;
+            margin: 1px 16px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            color: var(--spark-text-dim);
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .sidebar-subitem:hover { background: rgba(255,255,255,0.02); color: var(--spark-text-main); }
+        .sidebar-subitem.active { color: var(--spark-accent); font-weight: 700; background: rgba(52, 120, 246, 0.05); }
+        
+        .company-badge {
+            background: #2e3238; color: var(--spark-text-dim); min-width: 20px; height: 20px; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; padding: 0 5px;
+        }
+        .sidebar-item.active .company-badge { background: var(--spark-accent); color: white; }
+
+        .main-stage { flex: 1; display: flex; flex-direction: column; overflow: hidden; background-color: var(--spark-bg); }
+        .glass-header { 
+            background: var(--spark-bg);
+            border-bottom: 1px solid var(--spark-border); padding: 0 40px; height: 80px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .email-card { 
+            background: var(--spark-card); border-radius: 16px; transition: all 0.2s ease;
+            margin-bottom: 8px; display: grid; grid-template-columns: 50px 60px 180px 1fr 120px 120px 80px 140px;
+            align-items: center; padding: 14px 20px; border: 1px solid var(--spark-border);
+            position: relative;
+        }
+        .email-card:hover { background: var(--spark-card-hover); transform: translateY(-1px); border-color: rgba(255,255,255,0.1); }
+        .email-card.read { opacity: 0.6; }
+        
+        .avatar-circle {
+            width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 13px; color: white; text-transform: uppercase;
+        }
+
+        .header-label { font-size: 10px; font-weight: 700; color: var(--spark-text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+        .email-card-header {
+            display: grid; grid-template-columns: 50px 60px 180px 1fr 120px 120px 80px 140px; align-items: center;
+            padding: 10px 20px; margin-bottom: 4px;
+        }
+
+        .dash-card {
+            background: var(--spark-card); border: 1px solid var(--spark-border); border-radius: 20px; padding: 20px;
+            transition: all 0.3s ease; display: flex; flex-direction: column; gap: 8px;
+        }
+        .dash-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+        .inspector-overlay { 
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); 
+            z-index: 200; align-items: center; justify-content: center;
+        }
+        .inspector-window { 
+            width: 1000px; height: 90vh; background: var(--ins-bg); /* Use inspector background */
+            border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            display: flex; flex-direction: column; overflow: hidden; color: var(--ins-text-primary); /* Use inspector primary text */
+        }
+.ins-toolbar {
+            height: auto; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid var(--ins-border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--ins-header-bg);
+            gap: 16px; flex-wrap: wrap;
+        }
+        .ins-tool-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 8px 16px; border-radius: 8px;
+            color: var(--ins-text-secondary); transition: all 0.2s; cursor: pointer; font-size: 14px;
+            border: none; background: transparent;
+        }
+        .ins-tool-btn:hover { background: rgba(60,64,67,0.08); color: #202124; }
+        
+        .ins-content-area { 
+            flex: 1; overflow-y: auto; padding: 0 40px 40px 40px; 
+            font-family: 'Google Sans', Roboto, RobotoDraft, Helvetica, Arial, sans-serif; /* Similar font stack */
+            color: var(--ins-text-primary);
+            display: flex;
+            flex-direction: column;
+        }
+        .ins-subject-line { 
+            padding: 32px 0 24px 0; 
+            border-bottom: 1px solid var(--ins-border); /* Add a separator below subject */
+            margin-bottom: 24px; /* Space after the separator */
+        }
+        .ins-subject-line h2 { /* Style for the subject itself */
+            font-size: 26px; /* Larger subject font */
+            font-weight: 500; /* Slightly less bold than current */
+            color: var(--ins-text-primary);
+            line-height: 1.2; /* Tighter line height for subject */
+        }
+        .ins-message-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+            margin-bottom: 24px; 
+            border-bottom: 1px solid var(--ins-border); /* Separator before message body */
+            padding-bottom: 24px; /* Space below the header */
+        }
+        .ins-sender-info { 
+            display: flex; 
+            gap: 16px; 
+            align-items: center; 
+        }
+        .ins-avatar-circle { /* Larger avatar for sender in inspector */
+            width: 48px; /* Increased size */
+            height: 48px; /* Increased size */
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: white; 
+            font-weight: 700; 
+            font-size: 18px; /* Larger font for initials */
+            background-color: var(--ins-avatar-bg); /* Placeholder color */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); /* Subtle shadow */
+        }
+        .ins-sender-details p { /* Style for sender name and 'from' info */
+            color: var(--ins-sender-info-text);
+            font-size: 15px;
+            line-height: 1.4;
+        }
+        .ins-sender-details p:first-child { /* Sender Name */
+            font-weight: 600; /* Slightly bold for name */
+        }
+        .ins-sender-details .ins-from { /* 'from:' part */
+            font-weight: 400;
+            font-size: 13px;
+            color: var(--ins-text-secondary);
+        }
+        .ins-to-me { /* 'to me' part, mimic Gmail dropdown */
+            font-size: 12px;
+            color: var(--ins-text-secondary);
+            cursor: pointer;
+            margin-top: 2px;
+            transition: color 0.2s;
+        }
+        .ins-to-me:hover { color: #202124; }
+
+        .ins-date-info { /* Container for the date */
+            text-align: right;
+        }
+        .ins-date-info p { /* The date itself */
+            font-size: 13px;
+            color: var(--ins-date-text);
+            font-weight: 500;
+        }
+        
+        /* Styling for the message body, mimicking Gmail's readability */
+        .bubble-apple { 
+            font-size: 15px; 
+            line-height: 1.6; 
+            color: var(--ins-bubble-text);
+            word-wrap: break-word; /* Ensure long words break */
+            white-space: pre-wrap; /* Preserve whitespace and line breaks from backend */
+        }
+        /* Basic styling for inline HTML elements within the message body */
+        .bubble-apple p, .bubble-apple div, .bubble-apple span { 
+            margin-bottom: 1em; /* Standard paragraph spacing */
+            line-height: 1.6; 
+        }
+        .bubble-apple h1, .bubble-apple h2, .bubble-apple h3 { /* Headings */
+            font-size: 1.4em; margin-bottom: 0.8em; color: var(--ins-text-primary); font-weight: 600;
+        }
+        .bubble-apple a { 
+            color: #1a73e8; /* Gmail blue for links */
+            text-decoration: none; 
+        }
+        .bubble-apple a:hover { text-decoration: underline; }
+
+        .ins-footer-actions { 
+            padding: 24px 0; 
+            border-top: 1px solid var(--ins-border); /* Use inspector border */
+            display: flex; 
+            gap: 12px; 
+            margin-top: auto; /* Fixes position at bottom */
+        }
+        .ins-action-outline { 
+            padding: 8px 24px; 
+            border-radius: 20px; 
+            border: 1px solid var(--ins-action-outline-border); /* Use specific border */
+            color: var(--ins-text-secondary); 
+            font-size: 14px; 
+            font-weight: 600; 
+            transition: all 0.2s;
+            background-color: transparent; /* Ensure no background by default */
+            cursor: pointer;
+        }
+        .ins-action-outline:hover { 
+            background: var(--ins-action-outline-hover-bg); 
+            border-color: var(--ins-action-outline-hover-border); 
+            color: #202124; 
+        }
+        .ins-footer-actions span { /* Icon styling */
+            font-size: 18px; /* Slightly larger icons */
+            margin-right: 8px;
+        }
+
+        /* Gmail-like status buttons within inspector toolbar */
+        .ins-status-btn {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+            border: 1px solid transparent; /* Base border */
+        }
+        .ins-status-btn.pending {
+            background-color: rgba(255,193,7,0.1); /* Amber light */
+            border-color: rgba(255,193,7,0.3);
+            color: #ffc107; /* Amber */
+        }
+        .ins-status-btn.pending:hover {
+            background-color: rgba(255,193,7,0.2);
+            border-color: rgba(255,193,7,0.5);
+        }
+        .ins-status-btn.processing {
+            background-color: rgba(0,123,255,0.1); /* Blue light */
+            border-color: rgba(0,123,255,0.3);
+            color: #007bff; /* Blue */
+        }
+        .ins-status-btn.processing:hover {
+            background-color: rgba(0,123,255,0.2);
+            border-color: rgba(0,123,255,0.5);
+        }
+        .ins-status-btn.closed {
+            background-color: rgba(40,167,69,0.1); /* Green light */
+            border-color: rgba(40,167,69,0.3);
+            color: #28a745; /* Green */
+        }
+        .ins-status-btn.closed:hover {
+            background-color: rgba(40,167,69,0.2);
+            border-color: rgba(40,167,69,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MAIN APP CONTENT -->
+    <div id="app" class="flex w-full h-full">
+        <aside class="apple-sidebar" id="sidebar">
+            <div class="sidebar-resizer" id="resizer"></div>
+            <div style="padding: 32px 32px 20px 32px;">
+                <h1 class="text-xl font-extrabold tracking-tight text-white italic">Agent Email <span class="text-blue-500">AIRIS</span></h1>
+                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Command Center Pro</p>
+            </div>
+            <nav class="flex-1 flex flex-col overflow-y-auto custom-scrollbar">
+                <div id="company-list-sidebar"></div>
+                
+                <div class="px-6 mt-auto py-4 border-t border-white/5">
+                    <button onclick="toggleDraftsModal(true)" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-500/10 border border-slate-500/20 text-slate-300 hover:text-white hover:bg-slate-500/30 transition-all group shadow-sm text-left">
+                        <div class="flex items-center gap-3">
+                            <span class="text-[16px] group-hover:scale-110 transition-transform">📝</span>
+                            <span class="text-[11px] font-bold uppercase tracking-widest mt-0.5">Mis Borradores</span>
+                        </div>
+                    </button>
+                </div>
+            </nav>
+            <div class="p-6 space-y-3">
+                <div id="user-profile-card" onclick="confirmLogout()" class="mx-1 p-3 rounded-xl bg-[#2e3238] border border-white/5 hover:bg-[#383d44] transition-all cursor-pointer flex items-center gap-3 group">
+                    <div id="user-avatar-small" class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white text-[12px] font-bold shadow-sm transition-transform group-hover:scale-105">
+                        ??
+                    </div>
+                    <div class="flex-1 overflow-hidden">
+                        <p id="user-name" class="text-[12px] font-bold text-white truncate">Cargando...</p>
+                        <p class="text-[9px] font-medium text-slate-400">Sesión activa</p>
+                    </div>
+                    <div class="text-slate-500 group-hover:text-red-400 transition-colors px-1">
+                        <span class="text-[9px] font-bold uppercase tracking-tighter">Salir</span>
+                    </div>
+                </div>
+                
+                <button id="settings-btn" onclick="toggleCollaboratorsModal(true)" class="hidden w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-white/5 border border-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all group">
+                    <div class="flex items-center gap-3">
+                        <span class="text-[16px] group-hover:rotate-45 transition-transform">⚙️</span>
+                        <span class="text-[11px] font-bold uppercase tracking-widest">Configuración</span>
+                    </div>
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-stage">
+            <header class="glass-header">
+                <div class="flex flex-col">
+                    <h2 class="text-lg font-bold tracking-tight text-white leading-none uppercase tracking-[0.2em]">Dashboard</h2>
+                    <p class="text-[9px] font-bold text-slate-500 uppercase mt-1 tracking-widest">Panel de Control General</p>
+                </div>
+            </header>
+            <main class="flex-1 overflow-y-auto custom-scrollbar px-10 py-8">
+                <!-- Dashboard Widgets -->
+                <div id="admin-dashboard" class="grid grid-cols-4 gap-3 mb-6">
+                    <!-- Total Hilos -->
+                    <div class="dash-card group hover:border-blue-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">Total Hilos</p>
+                            </div>
+                            <p id="dash-total" class="text-xl font-bold text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Pendientes -->
+                    <div class="dash-card group hover:border-amber-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-amber-500/10 text-amber-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">Pendientes</p>
+                            </div>
+                            <p id="dash-pending" class="text-xl font-bold text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Asignados -->
+                    <div class="dash-card group hover:border-indigo-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-indigo-500/10 text-indigo-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">En Gestión</p>
+                            </div>
+                            <p id="dash-assigned" class="text-xl font-bold text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Resueltos -->
+                    <div class="dash-card group hover:border-emerald-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">Resueltos</p>
+                            </div>
+                            <p id="dash-resolved" class="text-xl font-bold text-white tracking-tight">0%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Operador -->
+                <div id="operator-dashboard" class="hidden grid grid-cols-3 gap-3 mb-6">
+                    <!-- Mis Pendientes -->
+                    <div class="dash-card group hover:border-amber-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-amber-500/10 text-amber-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">Pendientes</p>
+                            </div>
+                            <p id="op-pending" class="text-xl font-bold text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+                    <!-- En Proceso -->
+                    <div class="dash-card group hover:border-blue-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">En Proceso</p>
+                            </div>
+                            <p id="op-process" class="text-xl font-bold text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+                    <!-- Respondidos Hoy -->
+                    <div class="dash-card group hover:border-emerald-500/30 transition-all duration-300 !py-3 !px-4">
+                        <div class="flex items-center gap-3">
+                            <div class="dash-icon !w-8 !h-8 bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest truncate">Respondidos Hoy</p>
+                            </div>
+                            <p id="op-responded" class="text-xl font-bold text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección de gráficos - Solo Admin -->
+                <div id="admin-charts" class="grid grid-cols-3 gap-4 mb-10">
+                    <div class="dash-card col-span-2 overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Analítica</p>
+                                <h3 class="text-lg font-bold text-white">Tendencia de Tickets</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <select id="trend-mode" onchange="onTrendModeChange()" class="bg-white/5 border border-white/10 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-300 outline-none cursor-pointer">
+                                    <option value="daily" class="bg-[#1a1c1e]">Últimos 7 días</option>
+                                    <option value="hourly" class="bg-[#1a1c1e]">Hoy por hora</option>
+                                </select>
+                                <button onclick="exportReport()" class="bg-white/5 border border-white/10 text-white hover:bg-blue-600 hover:border-blue-500 rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all shadow-sm">
+                                    📥 Exportar CSV
+                                </button>
+                            </div>
+                        </div>
+                        <div class="h-[240px] w-full"><canvas id="trendChart"></canvas></div>
+                    </div>
+                    <div class="dash-card overflow-hidden">
+                        <div class="mb-4">
+                            <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Distribución</p>
+                            <h3 class="text-lg font-bold text-white">Cuentas / Empresas</h3>
+                        </div>
+                        <div class="h-[240px] w-full flex items-center justify-center"><canvas id="companyChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col mb-6">
+                    <h2 id="current-view-title" class="text-2xl font-extrabold tracking-tight text-white leading-none">Bandeja General</h2>
+                    <p id="filter-status-indicator" class="text-[10px] font-bold text-blue-400 uppercase mt-2 tracking-[0.2em]">Todos los estados</p>
+                </div>
+
+                <!-- BARRA DE BÚSQUEDA GLOBAL (ANCHO COMPLETO) -->
+                <div class="mb-4">
+                    <div class="relative group">
+                        <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-500 text-sm group-focus-within:text-blue-500 transition-colors">🔍</span>
+                        <input id="global-search" oninput="debounceApplyFilters()" type="text" placeholder="Buscar por asunto, remitente o contenido del mensaje..." class="w-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-6 py-4 text-sm font-medium outline-none focus:bg-white/10 focus:border-blue-500/50 text-white transition-all shadow-lg">
+                    </div>
+                </div>
+
+                <!-- SECCIÓN DE FILTROS Y ACCIONES -->
+                <div class="bg-white/5 border border-white/5 rounded-3xl p-6 mb-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- FILA 1: Selectores -->
+                        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+                            <div class="flex flex-col">
+                                <label class="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">Empresa</label>
+                                <select id="filter-company" onchange="applyFilters()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[11px] font-bold text-slate-300 outline-none cursor-pointer hover:border-blue-500/50 hover:text-white transition-all">
+                                    <option value="ALL" class="bg-[#1a1c1e]">TODAS</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">Estado</label>
+                                <select id="filter-status" onchange="applyFilters()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[11px] font-bold text-slate-300 outline-none cursor-pointer hover:border-blue-500/50 hover:text-white transition-all">
+                                    <option value="ALL" class="bg-[#1a1c1e]">TODOS</option>
+                                    <option value="PENDIENTE" class="bg-[#1a1c1e]">PENDIENTES</option>
+                                    <option value="ASIGNADO" class="bg-[#1a1c1e]">PROCESO</option>
+                                    <option value="CERRADO" class="bg-[#1a1c1e]">RESUELTOS</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">Fecha</label>
+                                <select id="filter-date" onchange="applyFilters()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[11px] font-bold text-slate-300 outline-none cursor-pointer hover:border-blue-500/50 hover:text-white transition-all">
+                                    <option value="ALL" class="bg-[#1a1c1e]">CUALQUIERA</option>
+                                    <option value="TODAY" class="bg-[#1a1c1e]">HOY</option>
+                                    <option value="YESTERDAY" class="bg-[#1a1c1e]">AYER</option>
+                                    <option value="LAST7" class="bg-[#1a1c1e]">ÚLTIMOS 7 DÍAS</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">Operador</label>
+                                <select id="filter-operator" onchange="applyFilters()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[11px] font-bold text-slate-300 outline-none cursor-pointer hover:border-blue-500/50 hover:text-white transition-all">
+                                    <option value="ALL" class="bg-[#1a1c1e]">TODOS</option>
+                                </select>
+                            </div>
+                            <div class="flex flex-col">
+                                <label class="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">Etiqueta</label>
+                                <select id="filter-tag" onchange="applyFilters()" class="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[11px] font-bold text-slate-300 outline-none cursor-pointer hover:border-blue-500/50 hover:text-white transition-all">
+                                    <option value="ALL" class="bg-[#1a1c1e]">TODAS</option>
+                                    <option value="URGENTE" class="bg-[#1a1c1e]">URGENTE</option>
+                                    <option value="SOPORTE" class="bg-[#1a1c1e]">SOPORTE</option>
+                                    <option value="VENTAS" class="bg-[#1a1c1e]">VENTAS</option>
+                                    <option value="INFO" class="bg-[#1a1c1e]">INFO</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- FILA 2: Acciones -->
+                        <div class="flex items-center justify-end gap-3 self-end">
+                            <button onclick="syncAll()" id="sync-btn" class="flex items-center justify-center px-6 h-12 rounded-2xl bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white transition-all border border-blue-500/20 gap-3 active:scale-95 shadow-lg shadow-blue-600/5" title="Sincronizar">
+                                <span id="sync-icon" class="text-sm">🔄</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider">Sincronizar Bandeja</span>
+                            </button>
+                            
+                            <div class="w-px h-8 bg-white/10 mx-2"></div>
+
+                            <button onclick="resetFilters()" class="px-6 h-12 rounded-2xl bg-white/5 border border-white/10 text-[10px] font-bold text-slate-400 uppercase tracking-widest hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/40 transition-all active:scale-95">
+                                Limpiar Filtros
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BARRA DE ACCIONES MASIVAS -->
+                <div id="bulk-actions-bar" class="hidden flex items-center justify-between mb-4 bg-slate-800/90 backdrop-blur-md border border-white/10 px-6 py-3 rounded-2xl shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300">
+                    <div class="flex items-center gap-6">
+                        <div class="flex items-center gap-3 bg-white/5 px-4 py-1.5 rounded-xl border border-white/5">
+                            <span id="selected-count-num" class="text-lg font-black text-white leading-none">0</span>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-[0.1em]">Seleccionados</span>
+                        </div>
+                        <div class="w-px h-6 bg-white/10"></div>
+                        
+                        <div class="flex items-center gap-6">
+                            <button onclick="prepareBulkAction('READ', true)" class="flex items-center gap-2 text-slate-300 hover:text-blue-400 transition-all group">
+                                <span class="text-xs group-hover:scale-110 transition-transform">📖</span>
+                                <span class="text-[10px] font-bold uppercase tracking-widest">Marcar Leído</span>
+                            </button>
+                            <button onclick="prepareBulkAction('READ', false)" class="flex items-center gap-2 text-slate-300 hover:text-blue-400 transition-all group">
+                                <span class="text-xs group-hover:scale-110 transition-transform">✉️</span>
+                                <span class="text-[10px] font-bold uppercase tracking-widest">Marcar No Leído</span>
+                            </button>
+                            <div class="w-px h-4 bg-white/10"></div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Asignar a</span>
+                                <select id="bulk-assign-select" onchange="if(this.value) prepareBulkAction('ASSIGN', this.value)" class="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-[10px] font-bold text-slate-300 outline-none cursor-pointer hover:border-blue-500/50 transition-all">
+                                    <option value="" class="bg-slate-800">-- SELECCIONAR --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <button onclick="prepareBulkAction('DELETE', null)" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white transition-all">
+                            <span class="text-xs">🗑</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider">Eliminar</span>
+                        </button>
+                        <button onclick="deselectAll()" class="text-slate-500 hover:text-white text-xl leading-none px-2 transition-colors">×</button>
+                    </div>
+                </div>
+
+                <div id="thread-list"></div>
+
+                <!-- FOOTER DEL SISTEMA -->
+                <footer class="mt-12 pt-8 border-t border-white/5 pb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 items-center gap-6">
+                        <!-- Izquierda: Desarrollador -->
+                        <div class="flex flex-col items-center md:items-start text-center md:text-left">
+                            <p class="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">Desarrollado por</p>
+                            <h4 class="text-sm font-bold text-white tracking-tight">Jorge Meneses</h4>
+                            <p class="text-[10px] font-medium text-blue-400 uppercase tracking-wider mb-0.5">Especialista en IA en Procesos Y automatización</p>
+                            <a href="mailto:jorge.meneses@airis-ae.com.mx" class="text-[10px] font-bold text-slate-500 hover:text-white transition-colors">jorge.meneses@airis-ae.com.mx</a>
+                        </div>
+                        
+                        <!-- Centro: Copyright -->
+                        <div class="flex flex-col items-center text-center">
+                            <p class="text-[10px] font-medium text-slate-500 uppercase tracking-[0.1em]">© 2026 Todos los derechos reservados</p>
+                        </div>
+
+                        <!-- Derecha: App & Versión -->
+                        <div class="flex flex-col items-center md:items-end text-center md:text-right">
+                            <p class="text-[11px] font-bold text-slate-300 uppercase tracking-widest mb-2">Agent Email AIRIS</p>
+                            <span class="inline-block px-3 py-1 rounded-full bg-blue-600/10 border border-blue-500/20 text-blue-500 text-[9px] font-black tracking-tighter shadow-[0_0_10px_rgba(52,120,246,0.1)]">v1.0.10</span>
+                        </div>
+                    </div>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- INSPECTOR GMAIL STYLE -->
+    <div id="inspector-overlay" class="inspector-overlay">
+        <div class="inspector-window">
+            <!-- Barra de Herramientas Superior -->
+            <div class="ins-toolbar">
+                <div class="flex items-center gap-3">
+                    <button onclick="closeInspector()" class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-semibold text-sm shadow-md transition-all" title="Volver">
+                        <span>←</span>
+                        <span>Volver</span>
+                    </button>
+                    <!-- Navegación entre correos -->
+                    <div class="w-px h-6 bg-slate-300 mx-1"></div>
+                    <button onclick="navigateInspector(-1)" class="ins-tool-btn px-2" title="Anterior (k)">▲</button>
+                    <button onclick="navigateInspector(1)" class="ins-tool-btn px-2" title="Siguiente (j)">▼</button>
+                </div>
+                
+                <div class="flex items-center gap-6" id="ins-admin-actions">
+                    <!-- Estado del Ticket (Solo lectura - se actualiza automáticamente) -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Estado:</span>
+                        <span id="ins-status-display" class="px-3 py-1.5 rounded-lg text-sm font-semibold">
+                            <!-- Se mostrará dinámicamente -->
+                        </span>
+                    </div>
+                    
+                    <!-- Asignar a Operador -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Asignar a:</span>
+                        <select id="ins-operator-select" onchange="assignOperator(this.value)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold bg-white text-slate-700 cursor-pointer hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 min-w-[160px]">
+                            <option value="">👤 Sin asignar</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área de Contenido -->
+            <div class="ins-content-area custom-scrollbar">
+                <!-- Línea de Asunto -->
+                <div class="ins-subject-line">
+                    <h2 id="ins-subject" class="text-2xl font-normal text-slate-900 leading-tight"></h2>
+                </div>
+
+                <!-- Encabezado del Mensaje estilo Gmail EXACTO -->
+                <div class="ins-message-header-inspector group">
+                    <div class="flex items-start gap-3">
+                        <div id="ins-avatar-large" class="ins-avatar-circle shadow-sm flex-shrink-0 w-10 h-10 text-lg"></div>
+                        <div class="flex-1 min-w-0">
+                            <!-- De y Para -->
+                            <div class="flex items-baseline gap-2 mb-1">
+                                <span id="ins-sender-name" class="font-bold text-slate-900"></span>
+                                <span id="ins-from" class="text-slate-600 text-sm"></span>
+                            </div>
+                            <!-- Para con correo - SOLO PARA EN NEGRITA -->
+                            <div class="text-sm mb-2">
+                                <span class="text-slate-900 font-bold">PARA: </span>
+                                <span id="ins-to-company" class="text-slate-700"></span>
+                            </div>
+                            <!-- CC si existe -->
+                            <div id="ins-cc-container" class="text-sm text-slate-600 mb-2 hidden">
+                                <span class="text-slate-900 font-bold">CC: </span>
+                                <span id="ins-cc"></span>
+                            </div>
+                        </div>
+                        
+                        <!-- Fecha a la derecha -->
+                        <div class="flex items-center gap-2 text-sm text-slate-500">
+                            <span id="ins-date"></span>
+                            <span class="text-slate-400">(<span id="ins-time-ago"></span>)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cuerpo del Mensaje -->
+                <div id="ins-body" class="bubble-apple mt-2 pt-2 border-t border-gray-200"></div>
+
+                <!-- Acciones Finales -->
+                <div class="ins-footer-actions">
+                    <button id="btn-responder" onclick="prepareResponder()" class="ins-action-outline flex items-center gap-2"><span>↩</span> Responder</button>
+                    <button onclick="prepareForward()" class="ins-action-outline flex items-center gap-2"><span>↪</span> Reenviar</button>
+                    <button onclick="prepareBulkAction('DELETE', null)" class="text-slate-400 hover:text-red-600 ml-auto text-xl" title="Eliminar">
+                        🗑️
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Responder con IA - Estilo Gmail EXACTO -->
+    <div id="response-modal" class="hidden fixed inset-0 z-[300] bg-black/40 flex items-center justify-center p-8">
+        <div class="bg-white rounded-xl w-full max-w-5xl h-[85vh] flex flex-col pointer-events-auto shadow-2xl" style="font-family: Roboto, Arial, sans-serif;">
+            <!-- Header estilo Gmail Dark -->
+            <div class="bg-[#404040] px-4 py-2.5 flex items-center justify-between rounded-t-xl cursor-default">
+                <span class="text-white text-sm font-medium tracking-wide">Mensaje nuevo</span>
+                <button onclick="closeResponseModal()" class="text-gray-300 hover:text-white text-xl font-medium leading-none focus:outline-none">×</button>
+            </div>
+            
+            <!-- Campos de destino, asunto, CC y CCO -->
+            <div class="px-4 py-2 flex flex-col">
+                <div class="flex items-center text-sm border-b border-gray-200 py-1.5 focus-within:border-blue-500 group">
+                     <span class="text-gray-500 w-12 cursor-default">Para</span>
+                     <input id="response-to" type="text" class="flex-1 text-sm text-gray-800 outline-none bg-transparent">
+                     <div class="flex gap-2 text-[11px] text-gray-400 font-bold ml-2">
+                        <button onclick="toggleCCBCC('cc')" class="hover:text-blue-500 hover:underline">Cc</button>
+                        <button onclick="toggleCCBCC('bcc')" class="hover:text-blue-500 hover:underline">Cco</button>
+                     </div>
+                </div>
+                <!-- Campo CC (Oculto por defecto) -->
+                <div id="cc-row" class="hidden flex items-center text-sm border-b border-gray-200 py-1.5 focus-within:border-blue-500">
+                     <span class="text-gray-500 w-12 cursor-default">Cc</span>
+                     <input id="response-cc" type="text" placeholder="Copia a..." class="flex-1 text-sm text-gray-800 outline-none bg-transparent">
+                </div>
+                <!-- Campo BCC (Oculto por defecto) -->
+                <div id="bcc-row" class="hidden flex items-center text-sm border-b border-gray-200 py-1.5 focus-within:border-blue-500">
+                     <span class="text-gray-500 w-12 cursor-default">Cco</span>
+                     <input id="response-bcc" type="text" placeholder="Copia oculta a..." class="flex-1 text-sm text-gray-800 outline-none bg-transparent">
+                </div>
+                <div class="flex items-center text-sm border-b border-gray-200 py-1.5 focus-within:border-blue-500">
+                     <input id="response-subject" type="text" placeholder="Asunto" class="flex-1 text-sm text-gray-800 font-medium outline-none bg-transparent">
+                </div>
+            </div>
+            
+            <!-- Área de texto con editor -->
+            <div class="flex flex-col flex-1 min-h-0">
+                <div id="editor-container" class="flex-1 relative">
+                    <div id="response-body" contenteditable="true" class="absolute inset-0 p-4 text-gray-800 text-sm outline-none overflow-y-auto" placeholder="Escribe tu respuesta..."></div>
+                </div>
+                <!-- Lista de adjuntos visual -->
+                <div id="attachment-list" class="px-4 py-2 border-t border-gray-50 flex flex-wrap gap-2 bg-gray-50/50 empty:hidden"></div>
+            </div>
+            
+            <!-- Feedback -->
+            <div class="px-4 py-1.5 flex items-center gap-2">
+                 <span id="ai-loading" class="hidden text-gray-400 text-xs tracking-wide">Generando respuesta...</span>
+                 <p id="response-feedback" class="text-xs ml-auto"></p>
+            </div>
+
+            <!-- Toolbar inferior y Enviar -->
+            <div class="px-4 py-3 flex items-center justify-between bg-white border-t border-gray-100 rounded-b-xl">
+                <div class="flex items-center gap-4">
+                    <button onclick="sendResponse()" class="px-6 py-2.5 bg-[#0b57d0] hover:bg-[#0842a0] text-white rounded-full text-sm font-medium transition-colors shadow-sm">
+                        Enviar
+                    </button>
+                    <button onclick="saveDraft()" id="btn-save-draft" class="px-4 py-2 bg-gray-100 font-bold hover:bg-gray-200 text-gray-700 rounded-full text-[12px] transition-colors shadow-sm" title="Puedes forzar el guardado (Autoguardado activo)">
+                        Guardar
+                    </button>
+                    <!-- Funciones Extra Integradas -->
+                    <div class="flex items-center gap-2 border-l border-gray-200 pl-4">
+                         <button onclick="generateAIResponse()" id="btn-generate-ai" class="text-[12px] font-bold text-violet-600 bg-violet-50 hover:bg-violet-100 px-4 py-2 rounded-full flex items-center gap-1.5 transition-colors mr-2">
+                            ✨ Autocompletar con IA
+                         </button>
+                         <button onclick="formatText('bold')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded" title="Negrita"><span class="font-bold">B</span></button>
+                         <button onclick="formatText('italic')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded" title="Cursiva"><span class="italic font-serif">I</span></button>
+                         <button onclick="formatText('underline')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded" title="Subrayado"><span class="underline">U</span></button>
+                         
+                         <!-- Selector de color -->
+                         <div class="relative flex items-center justify-center w-8 h-8 hover:bg-gray-100 rounded overflow-hidden" title="Color de texto">
+                             <span class="font-bold border-b-[3px] border-black leading-none text-gray-600 pointer-events-none mt-1">A</span>
+                             <input type="color" onchange="formatText('color', this.value)" class="absolute inset-x-0 bottom-0 top-0 opacity-0 w-full h-full cursor-pointer">
+                         </div>
+                         
+                         <div class="w-px h-5 bg-gray-300 mx-1"></div>
+                         
+                         <!-- Nuevos iconos Gmail -->
+                         <button onclick="formatText('attach')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded" title="Adjuntar archivos">📎</button>
+                         <input type="file" id="attach-file-input" class="hidden" multiple onchange="handleFileSelection(this)">
+                         
+                         <button onclick="formatText('link')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded" title="Insertar enlace">🔗</button>
+                         <button onclick="formatText('emoji')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded text-lg" title="Insertar emoticono">😀</button>
+                         <button onclick="formatText('image')" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded" title="Insertar imagen">🖼️</button>
+                    </div>
+                </div>
+                <button onclick="closeResponseModal()" class="w-8 h-8 flex items-center justify-center text-gray-500 hover:bg-gray-100 rounded" title="Descartar borrador">
+                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" class="opacity-80"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Campo Oculto de De: -->
+            <span id="response-from" class="hidden"></span>
+        </div>
+    </div>
+
+    <!-- MODAL: Bandeja de Borradores -->
+    <div id="drafts-modal" class="hidden fixed inset-0 z-[400] bg-black/60 backdrop-blur-sm flex items-center justify-center p-8">
+        <div class="w-full max-w-4xl rounded-3xl border border-white/10 bg-[#111315] shadow-2xl overflow-hidden flex flex-col h-[75vh]">
+            <header class="px-8 py-5 border-b border-white/10 flex items-center justify-between bg-[#1a1c1e]">
+                <div>
+                    <h3 class="text-white text-xl font-bold tracking-tight flex items-center gap-2">📝 Mis Borradores Guardados</h3>
+                </div>
+                <button onclick="toggleDraftsModal(false)" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+            </header>
+            <div class="p-6 overflow-y-auto flex-1 custom-scrollbar">
+                <div id="drafts-list" class="space-y-3">
+                    <p class="text-slate-500 text-sm text-center py-6">Cargando borradores...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="collaborators-modal" class="hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm">
+        <div class="max-w-6xl mx-auto mt-8 rounded-3xl border border-white/10 bg-[#111315] shadow-2xl overflow-hidden">
+            <header class="px-8 py-5 border-b border-white/10 flex items-center justify-between">
+                <div>
+                    <h3 class="text-white text-xl font-bold tracking-tight">⚙️ Configuración</h3>
+                </div>
+                <button onclick="toggleCollaboratorsModal(false)" class="text-slate-400 hover:text-white text-2xl leading-none">×</button>
+            </header>
+            <div class="p-8 max-h-[82vh] overflow-y-auto custom-scrollbar space-y-8">
+                <!-- SECTION 1: Colaboradores -->
+                <section>
+                    <div class="flex items-center justify-between mb-6">
+                        <h4 class="text-white text-lg font-bold tracking-tight">👥 Colaboradores</h4>
+                        <button id="toggle-collaborator-form-btn" type="button" onclick="toggleCreateCollaboratorForm()" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-sm font-bold transition-colors">
+                            + nuevo
+                        </button>
+                    </div>
+                    <div id="collaborators-list" class="grid grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- SECTION 2: Empresas -->
+                <section>
+                    <div class="flex items-center justify-between mb-6">
+                        <h4 class="text-white text-lg font-bold tracking-tight">📧 Empresas</h4>
+                        <div class="flex items-center gap-3">
+                            <button id="toggle-company-form-btn" type="button" onclick="toggleCreateCompanyForm()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors">
+                                + nuevo
+                            </button>
+                            <button onclick="loadCompaniesAdmin()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 text-sm font-bold transition-colors">
+                                ↻
+                            </button>
+                        </div>
+                    </div>
+                    <div id="companies-list-admin" class="grid grid-cols-3 gap-4"></div>
+                </section>
+
+                <!-- SECTION 3: Configuración IA -->
+                <section>
+                    <div class="flex items-center justify-between mb-6">
+                        <h4 class="text-white text-lg font-bold tracking-tight">🤖 Configuración IA</h4>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-slate-400 text-sm font-semibold uppercase tracking-wider">Google Gemini API Key</label>
+                                <div class="flex gap-3 mt-2">
+                                    <input id="gemini-api-key" type="password" placeholder="Ingresa tu API Key de Gemini" class="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-green-400/60 focus:bg-white/10">
+                                    <button onclick="saveGeminiApiKey()" class="px-6 py-3 bg-green-600 hover:bg-green-500 text-white rounded-lg text-sm font-bold uppercase tracking-wider transition-colors">
+                                        Guardar
+                                    </button>
+                                </div>
+                                <p id="gemini-feedback" class="text-xs font-semibold text-slate-400 mt-2"></p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="gemini-status" class="w-3 h-3 rounded-full bg-red-500"></span>
+                                <span class="text-slate-500 text-sm">API Key no configurada</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- MODAL: Nueva Colaborador -->
+            <div id="modal-col-create" class="hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                <div class="bg-[#1a1c1e] border border-white/10 rounded-3xl p-8 w-full max-w-md shadow-2xl">
+                    <h3 class="text-white text-lg font-bold mb-6">👥 Nuevo Colaborador</h3>
+                    <form id="collaborator-form" onsubmit="createCollaborator(event)" class="space-y-4">
+                        <input id="col-name" type="text" placeholder="Nombre" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <input id="col-username" type="text" placeholder="Username" required class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <input id="col-email" type="email" placeholder="Email" required class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <input id="col-password" type="text" placeholder="Password" required class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <select id="col-role" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                            <option value="operador" class="bg-[#1a1c1e]">Operador</option>
+                            <option value="admin" class="bg-[#1a1c1e]">Admin</option>
+                        </select>
+                        <p id="collaborator-feedback" class="text-xs font-semibold text-slate-300 min-h-5"></p>
+                        <div class="flex gap-3 pt-4">
+                            <button type="submit" class="flex-1 bg-violet-600 hover:bg-violet-500 text-white rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                                Crear
+                            </button>
+                            <button type="button" onclick="toggleCreateCollaboratorForm()" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- MODAL: Editar Colaborador -->
+            <div id="modal-col-edit" class="hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                <div class="bg-[#1a1c1e] border border-white/10 rounded-3xl p-8 w-full max-w-md shadow-2xl">
+                    <h3 class="text-white text-lg font-bold mb-6">✏️ Editar Colaborador</h3>
+                    <form id="collaborator-edit-form" onsubmit="submitCollaboratorEdit(event)" class="space-y-4">
+                        <input id="edit-col-name" type="text" placeholder="Nombre" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <input id="edit-col-email" type="email" placeholder="Email" required class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <select id="edit-col-role" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                            <option value="operador" class="bg-[#1a1c1e]">Operador</option>
+                            <option value="admin" class="bg-[#1a1c1e]">Admin</option>
+                        </select>
+                        <input id="edit-col-password" type="text" placeholder="Password (opcional)" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-violet-400/60 focus:bg-white/10">
+                        <div class="flex gap-3 pt-4">
+                            <button type="submit" class="flex-1 bg-violet-600 hover:bg-violet-500 text-white rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                                Guardar
+                            </button>
+                            <button type="button" onclick="closeCollaboratorEdit()" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                                Cancelar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- MODAL: Nueva Empresa -->
+            <div id="modal-cmp-create" class="hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                <div class="bg-[#1a1c1e] border border-white/10 rounded-3xl p-8 w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+                    <h3 class="text-white text-lg font-bold mb-6">📧 Nueva Empresa</h3>
+                    <form id="company-form" onsubmit="createCompany(event)" class="grid grid-cols-2 gap-4">
+                        <input id="cmp-nombre" type="text" placeholder="Nombre" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-alias" type="text" placeholder="Alias" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-imap-host" type="text" placeholder="IMAP host" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-imap-port" type="number" placeholder="IMAP port" value="993" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-email-user" type="email" placeholder="Correo" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-email-pass" type="text" placeholder="Password" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-smtp-host" type="text" placeholder="SMTP host" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="cmp-smtp-port" type="number" placeholder="SMTP port" value="465" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <p id="company-feedback" class="col-span-2 text-xs font-semibold text-slate-300 min-h-5"></p>
+                        <button type="submit" class="col-span-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                            Crear
+                        </button>
+                        <button type="button" onclick="toggleCreateCompanyForm()" class="col-span-2 bg-white/10 hover:bg-white/20 text-slate-200 rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                            Cancelar
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- MODAL: Editar Empresa -->
+            <div id="modal-cmp-edit" class="hidden fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                <div class="bg-[#1a1c1e] border border-white/10 rounded-3xl p-8 w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+                    <h3 class="text-white text-lg font-bold mb-6">✏️ Editar Empresa</h3>
+                    <form id="company-edit-form" onsubmit="submitCompanyEdit(event)" class="grid grid-cols-2 gap-4">
+                        <input id="edit-cmp-nombre" type="text" placeholder="Nombre" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-alias" type="text" placeholder="Alias" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-imap-host" type="text" placeholder="IMAP host" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-imap-port" type="number" placeholder="IMAP port" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-email-user" type="email" placeholder="Correo" required class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-email-pass" type="text" placeholder="Password (opcional)" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-smtp-host" type="text" placeholder="SMTP host" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <input id="edit-cmp-smtp-port" type="number" placeholder="SMTP port" class="bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-sm text-white outline-none focus:border-blue-400/60 focus:bg-white/10">
+                        <label class="col-span-2 flex items-center gap-2 text-slate-300 text-sm font-semibold">
+                            <input id="edit-cmp-activo" type="checkbox" class="accent-blue-500" checked>
+                            Mantener cuenta activa
+                        </label>
+                        <button type="submit" class="col-span-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                            Guardar
+                        </button>
+                        <button type="button" onclick="closeCompanyEdit()" class="col-span-2 bg-white/10 hover:bg-white/20 text-slate-200 rounded-lg py-3 text-sm font-bold uppercase tracking-wider transition-colors">
+                            Cancelar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN MASIVA -->
+    <div id="bulk-confirm-modal" class="hidden fixed inset-0 z-[300] bg-black/40 backdrop-blur-md flex items-center justify-center animate-in fade-in duration-300">
+        <div class="bg-slate-900 border border-white/10 rounded-3xl p-8 w-full max-w-sm shadow-2xl transform animate-in zoom-in-95 duration-300">
+            <div class="w-16 h-16 bg-blue-600/20 rounded-2xl flex items-center justify-center text-blue-500 text-3xl mb-6 mx-auto">
+                ⚡
+            </div>
+            <h3 class="text-white text-xl font-bold text-center mb-2">Confirmar Acción</h3>
+            <p id="bulk-confirm-modal-msg" class="text-slate-400 text-sm text-center mb-8 px-4"></p>
+            
+            <div class="flex flex-col gap-3">
+                <button id="bulk-confirm-modal-btn" class="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-blue-900/40 active:scale-[0.98]">
+                    Aplicar
+                </button>
+                <button onclick="cancelBulkAction()" class="w-full py-4 rounded-2xl bg-red-500/10 hover:bg-red-500/20 text-red-400 font-bold uppercase tracking-widest text-[10px] transition-all border border-red-500/10">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        let hilos = [], operators = [], empresas = [], activeCompany = null, activeFolder = 'INBOX', currentTid = null;
+        let trendChart = null, companyChart = null;
+        let token = localStorage.getItem('token');
+        let currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        let adminCompanies = [];
+        let selectedCollaboratorId = null;
+        let selectedCompanyId = null;
+        let searchDebounceTimer = null;
+        const FILTERS_STORAGE_KEY = 'agentEmailFiltersV104';
+
+        const getAvatarColor = (n) => { const colors = ['#FF9500', '#FF2D55', '#5856D6', '#34C759', '#007AFF', '#AF52DE']; return colors[Math.abs(n.length) % colors.length]; };
+
+        function setTheme(t) { 
+            document.body.classList.toggle('dark-mode', t === 'dark'); 
+            localStorage.setItem('theme', t); 
+            if(trendChart) updateChartTheme();
+        }
+
+        function updateChartTheme() {
+            // Dado que el panel es inherentemente oscuro, usamos blanco/gris claro para las gráficas
+            const textColor = '#e1e1e6'; 
+            const gridColor = 'rgba(255, 255, 255, 0.05)';
+            
+            [trendChart, companyChart].forEach(chart => {
+                if(!chart) return;
+                if(chart.options.scales) {
+                    if (chart.options.scales.x) {
+                        chart.options.scales.x.ticks.color = textColor;
+                        chart.options.scales.x.grid.color = gridColor;
+                    }
+                    if (chart.options.scales.y) {
+                        chart.options.scales.y.ticks.color = textColor;
+                        chart.options.scales.y.grid.color = gridColor;
+                    }
+                }
+                if (chart.options.plugins && chart.options.plugins.legend) {
+                    chart.options.plugins.legend.labels.color = textColor;
+                }
+                chart.update();
+            });
+        }
+
+        window.onload = async () => { 
+            // Forzamos modo oscuro visualmente
+            document.body.classList.add('dark-mode');
+            if (token) {
+                await verifyToken();
+            } else {
+                window.location.replace('login.html');
+            }
+        };
+
+        async function verifyToken() {
+            try {
+                const res = await fetch(API_URL + '/auth/verify', { headers: {'Authorization': 'Bearer ' + token} });
+                if (!res.ok) { logout(); return; }
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                currentUser = user;
+                const name = user.nombre || user.email || 'Usuario';
+                document.getElementById('user-name').textContent = name;
+                document.getElementById('user-avatar-small').textContent = name.substring(0, 2).toUpperCase();
+                if ((user.rol || '').toLowerCase() === 'admin') {
+                    const btn = document.getElementById('manage-collab-btn');
+                    if (btn) btn.classList.remove('hidden');
+                    const settingsBtn = document.getElementById('settings-btn');
+                    if (settingsBtn) settingsBtn.classList.remove('hidden');
+                    
+                    document.getElementById('admin-dashboard').classList.remove('hidden');
+                    document.getElementById('operator-dashboard').classList.add('hidden');
+                    document.getElementById('admin-charts').classList.remove('hidden');
+                } else {
+                    document.getElementById('admin-dashboard').classList.add('hidden');
+                    document.getElementById('operator-dashboard').classList.remove('hidden');
+                    document.getElementById('admin-charts').classList.add('hidden');
+                }
+                initApp();
+            } catch(e) { logout(); }
+        }
+
+        function confirmLogout() {
+            if (confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+                logout();
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token'); localStorage.removeItem('user'); token = null;
+            window.location.replace('login.html');
+        }
+
+        async function initApp() {
+            initCharts();
+            setupKeyboardShortcuts();
+            setupResizer();
+            await loadEmpresas(); 
+            await loadData(); 
+            await loadOperators();
+            restoreFilterState();
+            applyFilters();
+            // Asegurar que los colores de la gráfica se apliquen tras cargar los datos
+            setTimeout(updateChartTheme, 500);
+            setInterval(loadData, 30000);
+        }
+
+        function setupResizer() {
+            const sidebar = document.getElementById('sidebar');
+            const resizer = document.getElementById('resizer');
+            let isResizing = false;
+
+            resizer.addEventListener('mousedown', (e) => {
+                isResizing = true;
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isResizing) return;
+                const newWidth = e.clientX;
+                if (newWidth > 200 && newWidth < 600) {
+                    sidebar.style.width = `${newWidth}px`;
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (isResizing) {
+                    isResizing = false;
+                    document.body.style.cursor = 'default';
+                    document.body.style.userSelect = 'auto';
+                }
+            });
+        }
+
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+                    if (e.key === 'Escape') document.activeElement.blur();
+                    return;
+                }
+                switch (e.key) {
+                    case 'j': navigateThreads(1); break;
+                    case 'k': navigateThreads(-1); break;
+                    case 'o':
+                    case 'Enter': if (currentSelectedIdx !== -1) { const rows = document.querySelectorAll('.email-card'); if (rows[currentSelectedIdx]) rows[currentSelectedIdx].click(); } break;
+                    case 'Escape': closeInspector(); break;
+                    case '/': e.preventDefault(); document.querySelector('input[placeholder*="Buscar"]').focus(); break;
+                }
+            });
+        }
+
+        let currentSelectedIdx = -1;
+        function navigateThreads(direction) {
+            const rows = document.querySelectorAll('.email-card');
+            if (rows.length === 0) return;
+            if (currentSelectedIdx !== -1) rows[currentSelectedIdx].classList.remove('ring-2', 'ring-blue-500', 'ring-inset');
+            currentSelectedIdx += direction;
+            if (currentSelectedIdx < 0) currentSelectedIdx = 0;
+            if (currentSelectedIdx >= rows.length) currentSelectedIdx = rows.length - 1;
+            const selected = rows[currentSelectedIdx];
+            selected.classList.add('ring-2', 'ring-blue-500', 'ring-inset');
+            selected.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        function initCharts() {
+            const textColor = '#e1e1e6';
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(ctxTrend, {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Tickets Recibidos', data: [], borderColor: '#3478f6', backgroundColor: 'rgba(52, 120, 246, 0.1)', borderWidth: 3, tension: 0.4, fill: true, pointBackgroundColor: '#3478f6', pointRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: textColor, font: { family: 'Plus Jakarta Sans', weight: '700' } } } }, scales: { x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Plus Jakarta Sans', weight: '600' } } }, y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: textColor, font: { family: 'Plus Jakarta Sans', weight: '600' }, stepSize: 1 } } } }
+            });
+            const ctxCompany = document.getElementById('companyChart').getContext('2d');
+            companyChart = new Chart(ctxCompany, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#FF9500', '#FF2D55', '#5856D6', '#34C759', '#3478f6', '#AF52DE', '#FFCC00'], borderWidth: 0, hoverOffset: 10 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { family: 'Plus Jakarta Sans', weight: '700', size: 10 }, usePointStyle: true, padding: 20 } } } }
+            });
+        }
+
+        async function loadData(folder = activeFolder) {
+            try {
+                const res = await fetch(`${API_URL}/hilos?folder=${folder}`, { headers: {'Authorization': 'Bearer ' + token} });
+                hilos = await res.json();
+                console.log(`Data fetched by loadData (${folder}):`, hilos);
+            } catch (e) {
+                hilos = [];
+                console.error("Error in loadData:", e);
+            }
+            renderSidebar(); renderThreads(); updateStats(); updateCharts();
+        }
+
+        function selectCompany(name) {
+            activeCompany = name;
+            activeFolder = 'INBOX';
+            const title = name ? name : 'Bandeja General';
+            document.getElementById('current-view-title').innerText = title;
+            loadData();
+        }
+
+        function selectFolder(folderId) {
+            activeFolder = folderId;
+            const folderLabels = { 'INBOX': 'Entrada', 'SENT': 'Enviados', 'TRASH': 'Eliminados', 'DRAFTS': 'Borradores', 'SPAM': 'Spam' };
+            const title = activeCompany ? `${activeCompany} • ${folderLabels[folderId] || folderId}` : `Bandeja General • ${folderLabels[folderId] || folderId}`;
+            document.getElementById('current-view-title').innerText = title;
+            loadData(folderId);
+        }
+        async function loadEmpresas() {
+            try {
+                const res = await fetch(`${API_URL}/empresas`);
+                empresas = await res.json();
+                console.log("Empresas loaded:", empresas);
+                renderSidebar();
+            } catch (e) {
+                console.error("Error loading empresas:", e);
+                empresas = [];
+            }
+        }
+
+        function updateCharts() {
+            if(!trendChart || !companyChart) return;
+            const trendMode = document.getElementById('trend-mode') ? document.getElementById('trend-mode').value : 'daily';
+            const filtered = getFilteredHilos();
+
+            if (trendMode === 'hourly') {
+                const labels = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
+                const hourCounts = new Array(24).fill(0);
+                const today = new Date().toISOString().split('T')[0];
+                filtered.forEach(h => {
+                    if (!h.fecha || !h.fecha.startsWith(today)) return;
+                    const dt = new Date(h.fecha);
+                    if (!Number.isNaN(dt.getTime())) hourCounts[dt.getHours()] += 1;
+                });
+                trendChart.data.labels = labels;
+                trendChart.data.datasets[0].label = 'Tickets Hoy (por hora)';
+                trendChart.data.datasets[0].data = hourCounts;
+            } else {
+                const last7Days = [];
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    last7Days.push(d.toISOString().split('T')[0]);
+                }
+                trendChart.data.labels = last7Days.map(date => {
+                    const d = new Date(date + 'T00:00:00');
+                    return d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' });
+                });
+                trendChart.data.datasets[0].label = 'Tickets Recibidos (7 días)';
+                trendChart.data.datasets[0].data = last7Days.map(date => filtered.filter(h => h.fecha && h.fecha.startsWith(date)).length);
+            }
+            trendChart.update();
+
+            const companyCounts = {};
+            filtered.forEach(h => { const company = h.cuenta_empresa || 'System'; companyCounts[company] = (companyCounts[company] || 0) + 1; });
+            companyChart.data.labels = Object.keys(companyCounts);
+            companyChart.data.datasets[0].data = Object.values(companyCounts);
+            companyChart.update();
+        }
+
+        async function updateStats() {
+            try {
+                const res = await fetch(`${API_URL}/stats`, { 
+                    headers: {'Authorization': 'Bearer ' + token} 
+                });
+                const stats = await res.json();
+
+                const filtered = getFilteredHilos();
+                const usingOnlySidebarScope = activeCompany || activeFolder !== 'INBOX';
+
+                // Si no hay filtros globales ni de sidebar, usamos stats del backend (globales).
+                if (isNoGlobalFilterApplied() && !usingOnlySidebarScope) {
+                    document.getElementById('dash-total').innerText = stats.total_hoy || 0;
+                    document.getElementById('dash-pending').innerText = stats.pendientes || 0;
+                    document.getElementById('dash-assigned').innerText = stats.asignados || 0;
+                    const totalGlobal = hilos.length;
+                    const resolvedGlobal = hilos.filter(h => h.estado_ticket === 'CERRADO' || h.estado_ticket === 'RESPONDIDO').length;
+                    document.getElementById('dash-resolved').innerText = totalGlobal > 0 ? Math.round((resolvedGlobal / totalGlobal) * 100) + '%' : '0%';
+                } else {
+                    // Bajo filtros, mostramos KPIs del subconjunto visible.
+                    const total = filtered.length;
+                    const pending = filtered.filter(h => h.estado_ticket === 'PENDIENTE').length;
+                    const assigned = filtered.filter(h => h.estado_ticket === 'ASIGNADO').length;
+                    const resolved = filtered.filter(h => h.estado_ticket === 'CERRADO' || h.estado_ticket === 'RESPONDIDO').length;
+                    document.getElementById('dash-total').innerText = total;
+                    document.getElementById('dash-pending').innerText = pending;
+                    document.getElementById('dash-assigned').innerText = assigned;
+                    document.getElementById('dash-resolved').innerText = total > 0 ? Math.round((resolved / total) * 100) + '%' : '0%';
+                }
+                
+                // Stats para operador
+                const username = currentUser.username;
+                const myHilos = hilos.filter(h => h.asignado_a === username);
+                const opPending = myHilos.filter(h => h.estado_ticket === 'PENDIENTE').length;
+                const opProcess = myHilos.filter(h => h.estado_ticket === 'ASIGNADO').length;
+                
+                const hoy = new Date().toISOString().split('T')[0];
+                const opResponded = myHilos.filter(h => 
+                    (h.estado_ticket === 'RESPONDIDO' || h.estado_ticket === 'CERRADO') && 
+                    h.fecha && h.fecha.startsWith(hoy)
+                ).length;
+                
+                document.getElementById('op-pending').innerText = opPending;
+                document.getElementById('op-process').innerText = opProcess;
+                document.getElementById('op-responded').innerText = opResponded;
+            } catch (e) {
+                console.error("Error cargando stats:", e);
+            }
+        }
+
+        function renderSidebar() {
+            const container = document.getElementById('company-list-sidebar');
+            if(!container) return;
+            let html = `
+                <div class="sidebar-item ${activeCompany === null ? 'active' : ''}" onclick="selectCompany(null)">
+                    <div class="flex items-center gap-3"><span>📬</span><span class="font-extrabold text-sm uppercase">Bandeja General</span></div>
+                    <span class="company-badge">${hilos.length}</span>
+                </div>
+                <div style="padding: 24px 0 12px 40px;"><p class="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Mis Cuentas</p></div>
+            `;
+            html += empresas.map(e => {
+                const count = hilos.filter(h => h.cuenta_empresa === e.nombre).length;
+                const isActive = activeCompany === e.nombre;
+                let subHtml = '';
+                if (isActive) {
+                    const folders = [
+                        { id: 'INBOX', label: 'Entrada', icon: '📥' },
+                        { id: 'SENT', label: 'Enviados', icon: '📤' },
+                        { id: 'TRASH', label: 'Eliminados', icon: '🗑️' },
+                        { id: 'SPAM', label: 'Spam', icon: '🚫' }
+                    ];
+                    subHtml = folders.map(f => {
+                        const fCount = hilos.filter(h => h.cuenta_empresa === e.nombre && (h.folder || 'INBOX') === f.id).length;
+                        return `
+                        <div class="sidebar-subitem ${activeFolder === f.id ? 'active' : ''}" onclick="selectFolder('${f.id}')">
+                            <div class="flex items-center gap-2"><span>${f.icon}</span><span>${f.label}</span></div>
+                            <span>${fCount}</span>
+                        </div>`;
+                    }).join('');
+                }
+                return `
+                <div class="sidebar-item ${isActive ? 'active' : ''}" onclick="selectCompany('${e.nombre}')">
+                    <span class="truncate font-extrabold text-sm">${e.nombre}</span>
+                    <span class="company-badge">${count}</span>
+                </div>
+                ${subHtml}`;
+            }).join('');
+            container.innerHTML = html;
+        }
+
+        function selectCompany(c) { 
+            activeCompany = c; 
+            activeFolder = 'INBOX';
+            document.getElementById('current-view-title').innerText = c ? c : 'Bandeja General'; 
+            renderSidebar(); 
+            renderThreads(); 
+        }
+
+        function selectFolder(f) {
+            activeFolder = f;
+            renderSidebar();
+            renderThreads();
+        }
+
+        function toggleSubmenu(c) { selectCompany(c); }
+
+        function getLabelForThread(thread) {
+            const upText = ((thread.asunto || '') + ' ' + (thread.mensaje || '')).toUpperCase();
+            if (upText.includes('URGENTE') || upText.includes('RÁPIDO') || upText.includes('ASAP')) {
+                return { text: 'URGENTE', bg: 'bg-red-500/20 text-red-400 border border-red-500/30' };
+            }
+            if (upText.includes('SOPORTE') || upText.includes('AYUDA') || upText.includes('ERROR') || upText.includes('FALLA')) {
+                return { text: 'SOPORTE', bg: 'bg-orange-500/20 text-orange-400 border border-orange-500/30' };
+            }
+            if (upText.includes('VENTA') || upText.includes('COMPRA') || upText.includes('FACTURA') || upText.includes('PAGO')) {
+                return { text: 'VENTAS', bg: 'bg-green-500/20 text-green-400 border border-green-500/30' };
+            }
+            if (upText.includes('INFO') || upText.includes('PREGUNTA') || upText.includes('DUDA')) {
+                return { text: 'INFO', bg: 'bg-blue-500/20 text-blue-400 border border-blue-500/30' };
+            }
+            return null;
+        }
+
+        function navigateInspector(direction) {
+            if (!currentTid) return;
+            const filtered = getFilteredHilos();
+            if (!filtered || filtered.length === 0) return;
+            const idx = filtered.findIndex(h => h.thread_id === currentTid);
+            if (idx === -1) return;
+            
+            let newIdx = idx + direction;
+            if (newIdx < 0) newIdx = 0; // Top limit
+            if (newIdx >= filtered.length) newIdx = filtered.length - 1; // Bottom limit
+            
+            if (newIdx !== idx) {
+                openInspector(filtered[newIdx].thread_id);
+            } else {
+                showToast(direction === -1 ? 'Estás en el primer correo de la lista' : 'Estás en el último correo de la lista');
+            }
+        }
+
+        function renderThreads() {
+            const container = document.getElementById('thread-list');
+            if(!container) return;
+            const filtered = getFilteredHilos();
+
+            container.innerHTML = `
+            <div class="email-card-header">
+                <div class="flex items-center px-4">
+                    <input type="checkbox" id="select-all-checkbox" onchange="toggleAllThreads(this.checked)" class="w-4 h-4 rounded border-white/10 bg-white/5 cursor-pointer accent-blue-500">
+                </div>
+                <div class="header-label text-center">Info</div>
+                <div class="header-label px-4 text-left">Empresa</div>
+                <div class="header-label px-8 text-left">Asunto / Mensaje</div>
+                <div class="header-label px-4">Estado</div>
+                <div class="header-label px-4">Asignación</div>
+                <div class="header-label text-center text-[14px]">📎</div>
+                <div class="header-label text-right pr-4">Fecha</div>
+            </div>` + filtered.map(m => {
+            // Lógica de estado unificada: PENDIENTE o RESPONDIDO
+            let statusText = 'RESPONDIDO';
+            let statusClass = 'bg-green-500/10 text-green-400 border border-green-500/20';
+
+            if (m.estado_ticket === 'PENDIENTE') {
+                statusText = 'PENDIENTE';
+                statusClass = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            }
+
+            const label = getLabelForThread(m);
+
+                const labelHtml = label ? `<span class="ml-2 px-1.5 py-0.5 rounded text-[8px] font-black tracking-wider uppercase ${label.bg}">${label.text}</span>` : '';
+                return `
+                <div class="email-card ${m.leido ? 'read' : 'unread'} group" onclick="openInspector('${m.thread_id}')">
+                    <div class="flex items-center px-4" onclick="event.stopPropagation()">
+                        <input type="checkbox" data-id="${m.thread_id}" onchange="updateSelectionState()" class="thread-checkbox w-4 h-4 rounded border-white/10 bg-white/5 cursor-pointer accent-blue-500">
+                    </div>
+                    <div class="flex justify-center relative">
+                        ${!m.leido ? '<span class="absolute -top-1 -left-1 w-3.5 h-3.5 bg-blue-500 rounded-full border-[2.5px] border-[#1a1c1e] z-10 shadow-[0_0_12px_rgba(59,130,246,0.6)]"></span>' : ''}
+                        <div class="avatar-circle" style="background:${getAvatarColor(m.remitente)}">${m.remitente[0].toUpperCase()}</div>
+                    </div>
+                    <div class="px-4"><p class="text-[11px] font-bold ${m.leido ? 'text-slate-400' : 'text-white'} uppercase truncate tracking-wider">${m.cuenta_empresa || 'System'}</p></div>
+                    <div class="px-8 border-l border-white/5 overflow-hidden text-left flex flex-col justify-center gap-0.5">
+                        <div class="flex items-center">
+                            <p class="text-[14px] ${m.leido ? 'font-medium text-slate-400' : 'font-extrabold text-white'} truncate" style="max-width: ${label ? 'calc(100% - 70px)' : '100%'}">${m.asunto || '(Sin Asunto)'}</p>
+                            ${labelHtml}
+                        </div>
+                        <p class="text-[12px] font-medium ${m.leido ? 'text-slate-500' : 'text-slate-400'} truncate">${(m.mensaje || '').replace(/<[^>]*>?/gm, '')}</p>
+                        </div>
+                        <div class="px-4"><span class="px-3 py-1.5 rounded-full text-[9px] font-black uppercase ${statusClass}">${statusText}</span></div>
+                        <div class="px-4"><select onchange="assignTicket('${m.thread_id}', this.value)" onclick="event.stopPropagation()" class="w-full bg-transparent text-[11px] font-bold text-slate-300 outline-none cursor-pointer hover:text-white transition-colors">
+<option value="" class="bg-[#1a1c1e]">--</option>${operators.map(op => `<option value="${op.username}" class="bg-[#1a1c1e]" ${m.asignado_a === op.username ? 'selected' : ''}>${op.username.toUpperCase()}</option>`).join('')}</select></div>
+                    <div class="text-center text-slate-500">${m.adjuntos ? '📎' : '—'}</div>
+                    <div class="text-right pl-4 flex flex-col justify-center">
+                        <p class="text-[11px] font-bold text-slate-400 leading-tight">${new Date(m.fecha).toLocaleDateString()}</p>
+                        <p class="text-[11px] font-bold text-white leading-tight mt-0.5">${new Date(m.fecha).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                </div>`;
+            }).join('');
+            
+            updateSelectionState(); // Asegurar que el estado sea correcto tras renderizar
+        }
+
+        // --- LÓGICA DE SELECCIÓN MASIVA ---
+        // --- LÓGICA DE ACCIONES MASIVAS MEJORADA ---
+        let currentBulkAction = null;
+        let currentBulkValue = null;
+
+        function prepareBulkAction(action, value) {
+            currentBulkAction = action;
+            currentBulkValue = value;
+            
+            const modal = document.getElementById('bulk-confirm-modal');
+            const msg = document.getElementById('bulk-confirm-modal-msg');
+            const count = getSelectedThreadIds().length;
+            
+            msg.innerHTML = `¿Desea aplicar cambios a <b class="text-white">${count} Correos</b>?`;
+
+            modal.classList.remove('hidden');
+            
+            // Configurar el botón de confirmación del modal
+            document.getElementById('bulk-confirm-modal-btn').onclick = () => executeBulkAction();
+        }
+
+        function cancelBulkAction() {
+            currentBulkAction = null;
+            currentBulkValue = null;
+            document.getElementById('bulk-confirm-modal').classList.add('hidden');
+            document.getElementById('bulk-assign-select').value = '';
+        }
+
+        async function executeBulkAction() {
+            const ids = getSelectedThreadIds();
+            if (ids.length === 0) return;
+
+            const modalBtn = document.getElementById('bulk-confirm-modal-btn');
+            modalBtn.disabled = true; modalBtn.innerText = "Sincronizando...";
+            
+            showToast(`Sincronizando ${ids.length} hilos con Webmail...`);
+            
+            try {
+                for (const tid of ids) {
+                    let payload = { thread_id: tid };
+                    if (currentBulkAction === 'READ') payload.leido = currentBulkValue;
+                    if (currentBulkAction === 'ASSIGN') { payload.asignado_a = currentBulkValue; payload.estado = 'ASIGNADO'; }
+                    
+                    if (currentBulkAction === 'DELETE') {
+                        await fetch(`${API_URL}/hilos/${tid}`, {
+                            method: 'DELETE',
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                    } else {
+                        await fetch(`${API_URL}/hilos/update`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                            body: JSON.stringify(payload)
+                        });
+                    }
+                }
+                
+                await loadData();
+                showToast("Sincronización Completa");
+                deselectAll();
+            } catch (e) {
+                showToast("Error en la operación masiva", true);
+            } finally {
+                modalBtn.disabled = false; modalBtn.innerText = "Confirmar y Aplicar";
+                cancelBulkAction();
+            }
+        }
+
+        function toggleAllThreads(checked) {
+            document.querySelectorAll('.thread-checkbox').forEach(cb => {
+                cb.checked = checked;
+                // Forzar feedback visual de selección
+                const card = cb.closest('.email-card');
+                if (card) {
+                    if (checked) card.classList.add('ring-1', 'ring-blue-500/50', 'bg-blue-500/5');
+                    else card.classList.remove('ring-1', 'ring-blue-500/50', 'bg-blue-500/5');
+                }
+            });
+            updateSelectionState();
+        }
+
+        function updateSelectionState() {
+            const selected = getSelectedThreadIds();
+            const bar = document.getElementById('bulk-actions-bar');
+            const countLabelNum = document.getElementById('selected-count-num');
+            
+            if (selected.length > 0) {
+                bar.classList.remove('hidden');
+                if (countLabelNum) countLabelNum.innerText = selected.length;
+                
+                // Poblar select de asignación masiva si no se ha hecho
+                const bulkAssignSelect = document.getElementById('bulk-assign-select');
+                if (bulkAssignSelect && (bulkAssignSelect.options.length <= 1 || operators.length > bulkAssignSelect.options.length - 1)) {
+                    bulkAssignSelect.innerHTML = '<option value="" class="bg-emerald-700">-- ASIGNAR A --</option>' + 
+                        operators.map(op => `<option value="${op.username}" class="bg-emerald-800">${op.username.toUpperCase()}</option>`).join('');
+                }
+            } else {
+                bar.classList.add('hidden');
+                const master = document.getElementById('select-all-checkbox');
+                if (master) master.checked = false;
+                cancelBulkAction();
+            }
+        }
+
+        function getSelectedThreadIds() {
+            return Array.from(document.querySelectorAll('.thread-checkbox:checked')).map(cb => cb.getAttribute('data-id'));
+        }
+
+        async function bulkMarkRead(leido) {
+            const ids = getSelectedThreadIds();
+            if (ids.length === 0) return;
+            
+            showToast(`Procesando ${ids.length} correos...`);
+            let count = 0;
+            for (const tid of ids) {
+                const res = await fetch(`${API_URL}/hilos/update`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ thread_id: tid, leido: leido })
+                });
+                if (res.ok) count++;
+            }
+            await loadData();
+            showToast(`${count} correos marcados como ${leido ? 'leídos' : 'no leídos'}`, false);
+            deselectAll();
+        }
+
+        async function bulkAssign(username) {
+            if (!username) return;
+            const ids = getSelectedThreadIds();
+            if (ids.length === 0) return;
+
+            showToast(`Asignando ${ids.length} correos a ${username.toUpperCase()}...`);
+            let count = 0;
+            for (const tid of ids) {
+                const res = await fetch(`${API_URL}/hilos/update`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ thread_id: tid, asignado_a: username, estado: 'ASIGNADO' })
+                });
+                if (res.ok) count++;
+            }
+            await loadData();
+            showToast(`${count} correos asignados correctamente`, false);
+            deselectAll();
+        }
+
+        async function bulkDelete() {
+            const ids = getSelectedThreadIds();
+            if (ids.length === 0) return;
+            if (!confirm(`¿Estás seguro de que deseas eliminar ${ids.length} hilos permanentemente?`)) return;
+
+            showToast(`Eliminando ${ids.length} hilos...`);
+            let count = 0;
+            for (const tid of ids) {
+                const res = await fetch(`${API_URL}/hilos/${tid}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (res.ok) count++;
+            }
+            await loadData();
+            showToast(`${count} hilos eliminados con éxito`, false);
+            deselectAll();
+        }
+
+        async function syncAll() {
+            console.log("Sync button clicked. Starting sync process."); // Added log
+            const btn = document.getElementById('sync-btn'), icon = document.getElementById('sync-icon');
+            btn.disabled = true; btn.classList.add('opacity-50'); icon.classList.add('animate-spin');
+            try { 
+                console.log("Calling backend sync API: /api/imap/sync-all"); // Added log
+                const res = await fetch(`${API_URL}/imap/sync-all`, { 
+                    method: 'POST', 
+                    headers: {'Authorization': 'Bearer ' + token} 
+                }); 
+                
+                const syncResult = await res.json(); // Get result from backend sync call
+                console.log("Response from /api/imap/sync-all:", syncResult); // Log backend response
+
+                if (!res.ok) {
+                    console.error("Sync API call failed:", syncResult); // Log error if sync failed
+                    throw new Error(syncResult.error || "Sync failed");
+                }
+                
+                console.log("Sync API call successful. Proceeding to load data."); // Added log
+                await loadData(); 
+                showToast("Sincronización Completa");
+            } catch (e) {
+                console.error("Error during syncAll process:", e); // Log any caught errors
+                showToast("Error al sincronizar: " + e.message, true);
+            } finally { 
+                btn.disabled = false; 
+                btn.classList.remove('opacity-50'); 
+                icon.classList.remove('animate-spin'); 
+                console.log("Sync process finished."); // Added log
+            }
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-8 right-8 px-6 py-3 rounded-2xl shadow-2xl font-bold text-xs uppercase tracking-widest z-[300] transition-all duration-500 ease-out transform translate-y-12 opacity-0 scale-95 ${isError ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'}`;
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            
+            // Animación de entrada
+            setTimeout(() => {
+                toast.classList.remove('translate-y-12', 'opacity-0', 'scale-95');
+                toast.classList.add('translate-y-0', 'opacity-100', 'scale-100');
+            }, 50);
+
+            // Animación de salida
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100', 'scale-100');
+                toast.classList.add('translate-y-12', 'opacity-0', 'scale-95');
+                setTimeout(() => toast.remove(), 500);
+            }, 3500);
+        }
+
+        function exportReport() {
+            const filtered = getFilteredHilos();
+            if (filtered.length === 0) {
+                showToast('No hay datos para exportar', true);
+                return;
+            }
+            let csv = 'ID,Empresa,Remitente,Asunto,Estado,Asignado_A,Fecha\\n';
+            filtered.forEach(h => {
+                const asunto = (h.asunto || '').replace(/"/g, '""');
+                csv += `"${h.thread_id}","${h.cuenta_empresa}","${h.remitente}","${asunto}","${h.estado_ticket}","${h.asignado_a || ''}","${h.fecha}"\\n`;
+            });
+            const blob = new Blob(["\\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Reporte_Tickets_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Reporte exportado como CSV');
+        }
+
+        async function openInspector(tid) { 
+            currentTid = tid; 
+            const m = hilos.find(h => h.thread_id === tid); 
+            if (!m) return; 
+
+            // Mostrar el inspector
+            document.getElementById('inspector-overlay').style.display = 'flex'; 
+            
+            // Cargar operadores y mostrar estado
+            await loadOperatorsForInspector();
+            updateStatusDisplay(m.estado_ticket || 'PENDIENTE');
+            document.getElementById('ins-operator-select').value = m.asignado_a || '';
+            const isOperator = (currentUser.rol || '').toLowerCase() === 'operador';
+            if(document.getElementById('ins-admin-actions')) {
+                document.getElementById('ins-admin-actions').style.display = isOperator ? 'none' : 'flex';
+            }
+            
+            // Populate inspector fields with new Gmail-like styling in mind
+            document.getElementById('ins-subject').innerText = m.asunto || '(Sin Asunto)'; 
+            
+            const senderNameElement = document.getElementById('ins-sender-name');
+            const senderEmailElement = document.getElementById('ins-from');
+            const avatarLargeElement = document.getElementById('ins-avatar-large');
+            
+            senderNameElement.innerText = m.remitente; // Display sender's name (or email if name not available)
+            senderEmailElement.innerText = `<${m.remitente_email || m.remitente}>`; // Display sender's email
+            
+            avatarLargeElement.innerText = m.remitente[0].toUpperCase(); // Sender initial
+            avatarLargeElement.style.backgroundColor = getAvatarColor(m.remitente); // Sender avatar color
+
+            document.getElementById('ins-body').innerHTML = m.mensaje; // Message body
+
+            // Format date and time
+            const messageDate = new Date(m.fecha);
+            const formattedDate = messageDate.toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' }) + ', ' + messageDate.toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit', hour12: true });
+            document.getElementById('ins-date').innerText = formattedDate;
+            
+            // Time ago
+            const now = new Date();
+            const diffMs = now - messageDate;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            let timeAgo = '';
+            if (diffMins < 60) timeAgo = 'hace ' + diffMins + ' minuto' + (diffMins !== 1 ? 's' : '');
+            else if (diffHours < 24) timeAgo = 'hace ' + diffHours + ' hora' + (diffHours !== 1 ? 's' : '');
+            else timeAgo = 'hace ' + diffDays + ' día' + (diffDays !== 1 ? 's' : '');
+            document.getElementById('ins-time-ago').innerText = timeAgo;
+
+            // Mostrar el correo de la empresa que recibió el mensaje
+            const toEmail = m.correo_empresa || 'correo@empresa.com';
+            const toName = m.cuenta_empresa || '';
+            document.getElementById('ins-to-company').innerText = toName ? `${toName} <${toEmail}>` : toEmail;
+
+            // CC si existe
+            if (m.cc) {
+                document.getElementById('ins-cc-container').classList.remove('hidden');
+                document.getElementById('ins-cc').innerText = m.cc;
+            } else {
+                document.getElementById('ins-cc-container').classList.add('hidden');
+            }
+
+            // Información de envío
+            const domain = toEmail.split('@')[1] || 'airis-ae.com.mx';
+            const sentByEl = document.getElementById('ins-sent-by');
+            const signedByEl = document.getElementById('ins-signed-by');
+            if (sentByEl) sentByEl.innerText = domain;
+            if (signedByEl) signedByEl.innerText = domain.replace(/\./g, '-') + '.20251104.gappssmtp.com';
+
+            // SI EL CORREO NO ESTÁ LEÍDO, MARCARLO COMO LEÍDO AUTOMÁTICAMENTE
+            if (!m.leido) {
+                try {
+                    const res = await fetch(`${API_URL}/hilos/update`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: JSON.stringify({ thread_id: tid, leido: true })
+                    });
+                    if (res.ok) {
+                        m.leido = true; // Actualizar localmente para feedback instantáneo
+                        renderThreads(); // Refrescar la lista para quitar el punto y la negrita
+                        updateStats();   // Actualizar contadores del dashboard
+                    }
+                } catch (e) {
+                    console.error("Error al marcar como leído:", e);
+                }
+            }
+        }
+
+        function closeInspector() { document.getElementById('inspector-overlay').style.display = 'none'; }
+
+        async function loadOperatorsForInspector() {
+            const select = document.getElementById('ins-operator-select');
+            select.innerHTML = '<option value="">👤 Sin asignar</option>';
+            try {
+                const res = await fetch(`${API_URL}/operadores`, { headers: {'Authorization': 'Bearer ' + token} });
+                const ops = await res.json();
+                ops.forEach(op => {
+                    const option = document.createElement('option');
+                    option.value = op.username;
+                    option.textContent = `👤 ${op.nombre || op.username}`;
+                    select.appendChild(option);
+                });
+            } catch (e) {
+                console.error("Error cargando operadores:", e);
+            }
+        }
+
+        function updateStatusDisplay(estado) {
+            const display = document.getElementById('ins-status-display');
+            const config = {
+                'PENDIENTE': { text: '⏳ Pendiente', class: 'bg-amber-500/10 text-amber-400 border border-amber-500/20' },
+                'ASIGNADO': { text: '🔄 En Proceso', class: 'bg-blue-500/10 text-blue-400 border border-blue-500/20' },
+                'RESPONDIDO': { text: '✅ Respondido', class: 'bg-green-500/10 text-green-400 border border-green-500/20' },
+                'CERRADO': { text: '🔒 Cerrado', class: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' }
+            };
+            const c = config[estado] || config['PENDIENTE'];
+            display.className = `px-3 py-1.5 rounded-lg text-sm font-semibold ${c.class}`;
+            display.innerText = c.text;
+        }
+
+        let currentDraftId = null;
+        let autosaveTimer = null;
+
+        async function prepareResponder() {
+            currentDraftId = null;
+            if (!currentTid) return;
+            const m = hilos.find(h => h.thread_id === currentTid);
+            if (!m || !m.asignado_a) {
+                alert('⚠️ Este correo debe estar asignado a un operador para responder.');
+                return;
+            }
+            
+            document.getElementById('response-modal').classList.remove('hidden');
+            document.getElementById('cc-row').classList.add('hidden');
+            document.getElementById('bcc-row').classList.add('hidden');
+            document.getElementById('response-from').innerText = currentUser.email || 'admin@airis.com';
+            document.getElementById('response-to').value = m.remitente_email || m.remitente;
+            document.getElementById('response-cc').value = '';
+            document.getElementById('response-bcc').value = '';
+            document.getElementById('response-subject').value = m.asunto ? `Re: ${m.asunto}` : 'Re: ';
+            
+            const historicContent = document.getElementById('ins-body').innerHTML;
+            const timestamp = m.fecha; 
+            const editor = document.getElementById('response-body');
+            editor.innerHTML = `<div><br></div>
+            <div class="gmail_quote" style="border-left: 1px solid #ccc; padding-left: 1ex; margin: 1.5ex 0px 0px 0.8ex; font-size:13px;">
+                <div dir="ltr" class="gmail_attr" style="color: #555; margin-bottom: 5px;">El ${timestamp}, <strong>${m.remitente}</strong> &lt;<a href="mailto:${m.remitente_email || m.remitente}">${m.remitente_email || m.remitente}</a>&gt; escribió:</div>
+                <blockquote style="margin:0px 0px 0px 0.8ex; border-left:1px solid rgb(204,204,204); padding-left:1ex">
+                    ${historicContent}
+                </blockquote>
+            </div>`;
+            
+            editor.focus();
+            if (window.getSelection && document.createRange) {
+                 const range = document.createRange();
+                 const sel = window.getSelection();
+                 range.setStart(editor, 0); 
+                 range.collapse(true);
+                 sel.removeAllRanges();
+                 sel.addRange(range);
+            }
+            
+            document.getElementById('response-feedback').innerText = '';
+            document.getElementById('response-feedback').className = 'text-sm font-medium';
+        }
+
+        async function prepareForward() {
+            currentDraftId = null;
+            if (!currentTid) return;
+            const m = hilos.find(h => h.thread_id === currentTid);
+            if (!m || !m.asignado_a) {
+                alert('⚠️ Este correo debe estar asignado a un operador para reenviar.');
+                return;
+            }
+            
+            document.getElementById('response-modal').classList.remove('hidden');
+            document.getElementById('response-from').innerText = currentUser.email || 'admin@airis.com';
+            document.getElementById('response-to').value = '';
+            document.getElementById('response-subject').value = m.asunto ? `Fwd: ${m.asunto}` : 'Fwd: ';
+            document.getElementById('response-body').innerHTML = `<br><br>---------- Mensaje original ----------<br>De: ${m.remitente || ''}<br>Asunto: ${m.asunto || ''}<br>Fecha: ${m.fecha || ''}<br><br>${m.mensaje || ''}`;
+            document.getElementById('response-body').focus();
+            document.getElementById('response-feedback').innerText = '';
+            document.getElementById('response-feedback').className = 'text-sm font-medium';
+        }
+
+        function closeResponseModal() {
+            document.getElementById('response-modal').classList.add('hidden');
+        }
+
+        async function generateAIResponse() {
+            const m = hilos.find(h => h.thread_id === currentTid);
+            if (!m) return;
+            
+            const btn = document.getElementById('btn-generate-ai');
+            const loading = document.getElementById('ai-loading');
+            const editor = document.getElementById('response-body');
+            const feedback = document.getElementById('response-feedback');
+            
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            loading.classList.remove('hidden');
+            feedback.innerText = '';
+            
+            try {
+                const res = await fetch(`${API_URL}/ai/generate-response`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        mensaje: m.mensaje || '',
+                        asunto: m.asunto || ''
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    editor.innerHTML = data.response.replace(/\n/g, '<br>');
+                    feedback.innerText = '✅ Respuesta generada con IA';
+                    feedback.className = 'text-sm font-medium text-green-600';
+                } else {
+                    feedback.innerText = '❌ ' + (data.error || 'No se pudo generar respuesta');
+                    feedback.className = 'text-sm font-medium text-red-500';
+                    if (data.quota_exhausted) {
+                        feedback.innerText += ' - Ve a ⚙️ Configuración para más info';
+                    }
+                }
+            } catch (e) {
+                feedback.innerText = '❌ Error de conexión';
+                feedback.className = 'text-sm font-medium text-red-500';
+            }
+            
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+            loading.classList.add('hidden');
+        }
+
+        function execCmd(command) {
+            document.execCommand(command, false, null);
+            document.getElementById('response-body').focus();
+        }
+
+        function formatText(command, value) {
+            if (command === 'font' || command === 'size') {
+                document.execCommand(command, false, value);
+            } else if (command === 'color') {
+                document.execCommand('foreColor', false, value);
+            } else if (command === 'bgcolor') {
+                document.execCommand('backColor', false, value);
+            } else if (command === 'left') {
+                document.execCommand('justifyLeft', false, null);
+            } else if (command === 'center') {
+                document.execCommand('justifyCenter', false, null);
+            } else if (command === 'right') {
+                document.execCommand('justifyRight', false, null);
+            } else if (command === 'list') {
+                document.execCommand('insertUnorderedList', false, null);
+            } else if (command === 'numbered') {
+                document.execCommand('insertOrderedList', false, null);
+            } else if (command === 'undo') {
+                document.execCommand('undo', false, null);
+            } else if (command === 'redo') {
+                document.execCommand('redo', false, null);
+            } else if (command === 'link') {
+                const url = prompt('Introduce el enlace completo (ej. https://google.com):');
+                if (url) document.execCommand('createLink', false, url);
+            } else if (command === 'emoji') {
+                const emoji = prompt('Inserta/Pega tu emoticono aquí o abre el selector de tu Sistema (Windows: [Win] + [.]):', '😀');
+                if (emoji) document.execCommand('insertText', false, emoji);
+            } else if (command === 'image') {
+                const imgUrl = prompt('URL pública de la imagen a insertar:');
+                if (imgUrl) document.execCommand('insertImage', false, imgUrl);
+            } else if (command === 'attach') {
+                document.getElementById('attach-file-input').click();
+            }
+            document.getElementById('response-body').focus();
+        }
+
+        function handleFileSelection(input) {
+            const list = document.getElementById('attachment-list');
+            if(!list) return;
+            list.innerHTML = '';
+            if(!input.files.length) return;
+            
+            Array.from(input.files).forEach((file, index) => {
+                const pill = document.createElement('div');
+                pill.className = 'flex items-center gap-2 px-3 py-1 bg-white border border-gray-200 rounded-full text-[11px] font-medium text-gray-700 shadow-sm transition-all';
+                pill.innerHTML = `
+                    <span class="text-blue-500">📄</span>
+                    <span class="truncate max-w-[150px]">${file.name}</span>
+                    <span class="text-gray-400 text-[9px]">(${(file.size / 1024).toFixed(1)} KB)</span>
+                    <button onclick="removeAttachment(${index})" class="ml-1 text-gray-400 hover:text-red-500 transition-colors">×</button>
+                `;
+                list.appendChild(pill);
+            });
+        }
+
+        function removeAttachment(index) {
+            const input = document.getElementById('attach-file-input');
+            const dataTransfer = new DataTransfer();
+            Array.from(input.files).forEach((file, i) => {
+                if (i !== index) dataTransfer.items.add(file);
+            });
+            input.files = dataTransfer.files;
+            handleFileSelection(input);
+        }
+
+        function toggleCCBCC(type) {
+            const row = document.getElementById(type + '-row');
+            row.classList.toggle('hidden');
+            if (!row.classList.contains('hidden')) {
+                document.getElementById('response-' + type).focus();
+            }
+        }
+
+        async function sendResponse() {
+            const to = document.getElementById('response-to').value;
+            const cc = document.getElementById('response-cc').value;
+            const bcc = document.getElementById('response-bcc').value;
+            const subject = document.getElementById('response-subject').value;
+            const body = document.getElementById('response-body').innerHTML;
+            const feedback = document.getElementById('response-feedback');
+            
+            const plainText = document.getElementById('response-body').innerText;
+            if (!plainText.trim()) {
+                feedback.innerText = '⚠️ Escribe un mensaje';
+                feedback.className = 'text-sm font-medium text-amber-600';
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_URL}/smtp/send`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        thread_id: currentTid,
+                        to: to,
+                        cc: cc,
+                        bcc: bcc,
+                        subject: subject,
+                        body: body,
+                        estado: 'Respondido por ' + (currentUser.username || 'Operador')
+                    })
+                });
+                
+                if (res.ok) {
+                    await loadData();
+                    closeResponseModal();
+                    closeInspector();
+                    showToast('✅ Respuesta enviada con éxito');
+                } else {
+                    const errText = await res.text();
+                    let errJson = {};
+                    try { errJson = JSON.parse(errText); } catch(e){}
+                    feedback.innerText = 'Error: ' + (errJson.error || errText || 'No se pudo enviar');
+                    feedback.className = 'text-sm font-semibold text-red-500';
+                }
+            } catch (e) {
+                feedback.innerText = 'Error de conexión';
+                feedback.className = 'text-sm font-semibold text-red-500';
+            }
+        }
+
+        // Auto guardado logica
+        document.getElementById('response-body').addEventListener('input', () => {
+            clearTimeout(autosaveTimer);
+            autosaveTimer = setTimeout(saveDraft, 2000); 
+        });
+
+        async function saveDraft() {
+            if (!currentTid) return;
+            const m = hilos.find(h => h.thread_id === currentTid);
+            if (!m) return;
+            
+            const body = document.getElementById('response-body').innerHTML;
+            const to = document.getElementById('response-to').value;
+            const subject = document.getElementById('response-subject').value;
+            const plain = document.getElementById('response-body').innerText.trim();
+            if (!plain) return; 
+            
+            const payload = {
+                hilo_id: m.id,
+                destinatario: to,
+                asunto: subject,
+                cuerpo: body
+            };
+            
+            try {
+                let url = `${API_URL}/borradores`;
+                let method = 'POST';
+                if (currentDraftId) {
+                    url += `/${currentDraftId}`;
+                    method = 'PUT';
+                }
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.id) currentDraftId = data.id;
+                    const feedback = document.getElementById('response-feedback');
+                    feedback.innerText = '✓ Borrador autoguardado';
+                    feedback.className = 'text-[11px] text-emerald-500 font-bold tracking-wide ml-auto animate-pulse';
+                    setTimeout(() => { if(feedback.innerText.includes('Borrador autoguardado')) feedback.innerText = ''; }, 3000);
+                }
+            } catch (e) {
+                console.error('Error autosaving draft', e);
+            }
+        }
+
+        async function loadDrafts() {
+            try {
+                 const res = await fetch(`${API_URL}/borradores`, {
+                     headers: { 'Authorization': 'Bearer ' + token }
+                 });
+                 if (!res.ok) return;
+                 const borradores = await res.json();
+                 const list = document.getElementById('drafts-list');
+                 if (borradores.length === 0) {
+                     list.innerHTML = `<p class="text-slate-500 text-sm text-center py-6 font-semibold">No tienes borradores guardados.</p>`;
+                     return;
+                 }
+                 list.innerHTML = borradores.map(b => `
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-4 hover:bg-white/10 transition-colors cursor-pointer flex justify-between items-center group" onclick="openDraft(${b.id})">
+                        <div class="flex-1 truncate pr-4">
+                            <h4 class="text-white font-bold text-sm truncate">${b.asunto || 'Sin asunto'}</h4>
+                            <p class="text-slate-400 text-xs mt-1 truncate">Para: ${b.destinatario || 'Sin destinatario'}</p>
+                            <p class="text-slate-500 text-[10px] mt-1 line-clamp-1">${b.cuerpo.replace(/<[^>]+>/g, '')}</p>
+                        </div>
+                        <button onclick="event.stopPropagation(); deleteDraft(${b.id})" class="text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity p-2 bg-red-500/10 rounded-lg" title="Eliminar borrador">🗑️</button>
+                    </div>
+                 `).join('');
+            } catch(e) {
+                 console.error('Error loading drafts', e);
+            }
+        }
+
+        function toggleDraftsModal(show) {
+            const m = document.getElementById('drafts-modal');
+            if (show) {
+                m.classList.remove('hidden');
+                loadDrafts();
+            } else {
+                m.classList.add('hidden');
+            }
+        }
+
+        async function deleteDraft(id) {
+            if(!confirm('¿Eliminar este borrador?')) return;
+            try {
+                 await fetch(`${API_URL}/borradores/${id}`, {
+                     method: 'DELETE',
+                     headers: { 'Authorization': 'Bearer ' + token }
+                 });
+                 loadDrafts();
+            } catch(e) {}
+        }
+
+        async function openDraft(draftId) {
+           const res = await fetch(`${API_URL}/borradores`, { headers: { 'Authorization': 'Bearer ' + token } });
+           const borradores = await res.json();
+           const draft = borradores.find(d => d.id === draftId);
+           if (!draft) return;
+           
+           toggleDraftsModal(false);
+           
+           const m = hilos.find(h => h.id === draft.hilo_id);
+           if (m) {
+               currentTid = m.thread_id;
+               selectThread(currentTid);
+           }
+           
+           document.getElementById('response-modal').classList.remove('hidden');
+           document.getElementById('response-to').value = draft.destinatario || '';
+           document.getElementById('response-subject').value = draft.asunto || '';
+           document.getElementById('response-body').innerHTML = draft.cuerpo || '';
+           currentDraftId = draft.id;
+           document.getElementById('response-from').innerText = currentUser.email || 'admin@airis.com';
+        }
+
+        async function markAsResponded() {
+            if (!currentTid) return;
+            const m = hilos.find(h => h.thread_id === currentTid);
+            if (!m || !m.asignado_a) {
+                alert('⚠️ Este correo debe estar asignado a un operador para marcarlo como respondido.');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_URL}/hilos/update`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        thread_id: currentTid,
+                        estado: 'RESPONDIDO'
+                    })
+                });
+                if (res.ok) {
+                    await loadData();
+                    updateStatusDisplay('RESPONDIDO');
+                    showToast('Correo marcado como respondido');
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + (err.error || "No se pudo actualizar"));
+                }
+            } catch (e) {
+                console.error("Error en markAsResponded:", e);
+            }
+        }
+
+        async function assignOperator(username) {
+            if (!currentTid) return;
+            try {
+                const payload = { thread_id: currentTid, asignado_a: username };
+                if (!username) {
+                    payload.estado = 'PENDIENTE';
+                } else {
+                    payload.estado = 'ASIGNADO';
+                }
+                const res = await fetch(`${API_URL}/hilos/update`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    await loadData();
+                    showToast('Operador asignado correctamente');
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + (err.error || "No se pudo asignar"));
+                }
+            } catch (e) {
+                console.error("Error en assignOperator:", e);
+            }
+        }
+
+        async function updateStatus(estado) {
+            if (!currentTid) return;
+            try {
+                const res = await fetch(`${API_URL}/hilos/update`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        thread_id: currentTid,
+                        estado: estado
+                    })
+                });
+                if (res.ok) {
+                    await loadData();
+                    showToast('Estado actualizado correctamente');
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + (err.error || "No se pudo actualizar el estado"));
+                }
+            } catch (e) {
+                console.error("Error en updateStatus:", e);
+            }
+        }
+        async function assignTicket(tid, username) {
+            try {
+                const payload = { thread_id: tid, asignado_a: username };
+                // Si el usuario es vacío (selección de '--'), forzamos el estado a PENDIENTE
+                if (!username) {
+                    payload.estado = 'PENDIENTE';
+                } else {
+                    // Si se asigna a alguien, opcionalmente podrías querer que pase a ASIGNADO automáticamente
+                    payload.estado = 'ASIGNADO';
+                }
+
+                const res = await fetch(`${API_URL}/hilos/update`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    await loadData();
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + (err.error || "No se pudo asignar el ticket"));
+                }
+            } catch (e) {
+                console.error("Error en assignTicket:", e);
+            }
+        }
+
+        async function loadOperators() { 
+            const res = await fetch(`${API_URL}/operadores`, { headers: {'Authorization': 'Bearer ' + token} }); 
+            operators = await res.json(); 
+            
+            // Poblar select de filtros
+            const filterOp = document.getElementById('filter-operator');
+            if(filterOp) {
+                filterOp.innerHTML = '<option value="ALL" class="bg-[#1a1c1e]">TODOS LOS OPERADORES</option>' + 
+                    operators.map(op => `<option value="${op.username}" class="bg-[#1a1c1e]">${op.username.toUpperCase()}</option>`).join('');
+            }
+            renderThreads(); 
+        }
+
+        function toggleCreateCollaboratorForm() {
+            const modal = document.getElementById('modal-col-create');
+            if (!modal) return;
+            const isHidden = modal.classList.contains('hidden');
+            modal.classList.toggle('hidden', !isHidden);
+            if (isHidden) {
+                document.getElementById('collaborator-form').reset();
+                document.getElementById('collaborator-feedback').textContent = '';
+            }
+        }
+
+        function closeCreateCollaboratorForm() {
+            const modal = document.getElementById('modal-col-create');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function toggleCreateCompanyForm() {
+            const modal = document.getElementById('modal-cmp-create');
+            if (!modal) return;
+            const isHidden = modal.classList.contains('hidden');
+            modal.classList.toggle('hidden', !isHidden);
+            if (isHidden) {
+                document.getElementById('company-form').reset();
+                document.getElementById('company-feedback').textContent = '';
+            }
+        }
+
+        function closeCreateCompanyForm() {
+            const modal = document.getElementById('modal-cmp-create');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function toggleCollaboratorsModal(open) {
+            if (open && (currentUser.rol || '').toLowerCase() !== 'admin') {
+                alert('Solo un admin puede abrir configuración.');
+                return;
+            }
+            const modal = document.getElementById('collaborators-modal');
+            if (!modal) return;
+            modal.classList.toggle('hidden', !open);
+            if (open) {
+                loadCollaborators();
+                loadCompaniesAdmin();
+                loadSettings();
+            }
+        }
+
+        async function loadSettings() {
+            try {
+                const res = await fetch(`${API_URL}/admin/settings`, { headers: {'Authorization': 'Bearer ' + token} });
+                const data = await res.json();
+                const statusDot = document.getElementById('gemini-status');
+                const statusText = document.getElementById('gemini-status').nextElementSibling;
+                
+                if (data.gemini_api_key_set) {
+                    statusDot.className = 'w-3 h-3 rounded-full bg-yellow-500';
+                    statusText.innerText = 'Verificando cuota...';
+                    
+                    try {
+                        const quotaRes = await fetch(`${API_URL}/ai/check-quota`, { headers: {'Authorization': 'Bearer ' + token} });
+                        const quotaData = await quotaRes.json();
+                        
+                        if (quotaData.status === 'ok') {
+                            statusDot.className = 'w-3 h-3 rounded-full bg-green-500';
+                            statusText.innerText = 'API Key funcionando ✓';
+                        } else if (quotaData.status === 'quota_exhausted') {
+                            statusDot.className = 'w-3 h-3 rounded-full bg-red-500';
+                            statusText.innerText = 'Cuota agotada ⚠️';
+                        } else {
+                            statusDot.className = 'w-3 h-3 rounded-full bg-red-500';
+                            statusText.innerText = quotaData.message || 'Error en API';
+                        }
+                    } catch (e) {
+                        statusDot.className = 'w-3 h-3 rounded-full bg-green-500';
+                        statusText.innerText = 'API Key configurada';
+                    }
+                } else {
+                    statusDot.className = 'w-3 h-3 rounded-full bg-red-500';
+                    statusText.innerText = 'API Key no configurada';
+                }
+            } catch (e) {
+                console.error("Error cargando settings:", e);
+            }
+        }
+
+        async function saveGeminiApiKey() {
+            const input = document.getElementById('gemini-api-key');
+            const feedback = document.getElementById('gemini-feedback');
+            const apiKey = input.value.trim();
+            
+            if (!apiKey) {
+                feedback.innerText = '⚠️ Ingresa una API Key';
+                feedback.className = 'text-xs font-semibold text-amber-400 mt-2';
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${API_URL}/admin/settings`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ gemini_api_key: apiKey })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    feedback.innerText = '✅ API Key guardada correctamente';
+                    feedback.className = 'text-xs font-semibold text-green-400 mt-2';
+                    input.value = '';
+                    loadSettings();
+                } else {
+                    feedback.innerText = '❌ Error: ' + (data.error || 'No se pudo guardar');
+                    feedback.className = 'text-xs font-semibold text-red-400 mt-2';
+                }
+            } catch (e) {
+                feedback.innerText = '❌ Error de conexión';
+                feedback.className = 'text-xs font-semibold text-red-400 mt-2';
+            }
+        }
+
+        async function loadCollaborators() {
+            const list = document.getElementById('collaborators-list');
+            if (!list) return;
+            list.innerHTML = '<div class="col-span-3 p-4 text-slate-400 text-sm">Cargando colaboradores...</div>';
+            try {
+                const res = await fetch(`${API_URL}/admin/colaboradores`, { headers: {'Authorization': 'Bearer ' + token} });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'No se pudieron cargar colaboradores');
+                if (!Array.isArray(data) || data.length === 0) {
+                    list.innerHTML = '<div class="col-span-3 p-4 text-slate-400 text-sm">No hay colaboradores registrados.</div>';
+                    return;
+                }
+                list.innerHTML = data.map(u => {
+                    const initials = ((u.nombre || u.email || '').split(' ')[0] || 'U').substring(0, 2).toUpperCase();
+                    const avatarColor = u.rol === 'admin' ? 'from-blue-500 to-blue-600' : 'from-violet-500 to-violet-600';
+                    return `
+                    <div class="rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/5 to-violet-600/5 hover:border-violet-400/40 transition-all flex items-stretch group overflow-hidden">
+                        <div class="w-16 bg-gradient-to-br ${avatarColor} flex items-center justify-center text-white font-bold text-lg flex-shrink-0 shadow-lg">${initials}</div>
+                        <div class="flex-1 p-2 py-1.5 space-y-0 min-w-0 flex flex-col">
+                            <div class="flex items-center justify-between gap-3">
+                                <p class="text-white font-bold text-sm leading-tight line-clamp-1">${u.nombre || u.username}</p>
+                                <button onclick="editCollaborator(${u.id})" class="w-8 h-8 p-0 flex items-center justify-center rounded-lg bg-violet-600/50 hover:bg-violet-600/70 text-violet-200 transition-colors flex-shrink-0" title="Editar">✎</button>
+                            </div>
+                            <div class="flex items-center justify-between gap-3">
+                                <p class="text-slate-400 text-sm leading-tight line-clamp-1">${u.email || '-'}</p>
+                                <button onclick="deleteCollaborator(${u.id}, '${u.username}')" class="w-8 h-8 p-0 flex items-center justify-center rounded-lg bg-red-500/50 hover:bg-red-500/70 text-red-200 transition-colors flex-shrink-0" title="Desactivar">🗑</button>
+                            </div>
+                            <div class="mt-auto pt-1">
+                                <span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold uppercase ${u.rol === 'admin' ? 'bg-blue-500/30 text-blue-200' : 'bg-emerald-500/30 text-emerald-200'}">${u.rol}</span>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                list.innerHTML = `<div class="col-span-3 p-4 text-red-400 text-sm">${e.message}</div>`;
+            }
+        }
+
+        async function createCollaborator(event) {
+            event.preventDefault();
+            const feedback = document.getElementById('collaborator-feedback');
+            const payload = {
+                nombre: document.getElementById('col-name').value.trim(),
+                username: document.getElementById('col-username').value.trim(),
+                email: document.getElementById('col-email').value.trim(),
+                password: document.getElementById('col-password').value.trim(),
+                rol: document.getElementById('col-role').value
+            };
+            feedback.textContent = 'Creando colaborador...';
+            feedback.className = 'text-xs font-semibold mt-3 text-slate-300';
+            try {
+                const res = await fetch(`${API_URL}/admin/colaboradores`, {
+                    method: 'POST',
+                    headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'No se pudo crear');
+                document.getElementById('collaborator-form').reset();
+                closeCreateCollaboratorForm();
+                feedback.textContent = `Creado: ${data.colaborador.username}`;
+                feedback.className = 'text-xs font-semibold mt-3 text-emerald-300';
+                await loadCollaborators();
+                await loadOperators();
+                applyFilters();
+            } catch (e) {
+                feedback.textContent = e.message;
+                feedback.className = 'text-xs font-semibold mt-3 text-red-300';
+            }
+        }
+
+        async function createDefaultCollaborators() {
+            const defaults = [
+                { nombre: 'Operador Uno', username: 'operador1', email: 'operador1@airis.com', password: 'operador123', rol: 'operador' },
+                { nombre: 'Operador Dos', username: 'operador2', email: 'operador2@airis.com', password: 'operador123', rol: 'operador' },
+                { nombre: 'Operador Tres', username: 'operador3', email: 'operador3@airis.com', password: 'operador123', rol: 'operador' }
+            ];
+            const feedback = document.getElementById('collaborator-feedback');
+            feedback.textContent = 'Creando colaboradores base...';
+            feedback.className = 'text-xs font-semibold mt-3 text-slate-300';
+            let created = 0;
+            for (const c of defaults) {
+                try {
+                    const res = await fetch(`${API_URL}/admin/colaboradores`, {
+                        method: 'POST',
+                        headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+                        body: JSON.stringify(c)
+                    });
+                    if (res.ok) created += 1;
+                } catch (_) {}
+            }
+            await loadCollaborators();
+            await loadOperators();
+            applyFilters();
+            feedback.textContent = `Operación completada. Nuevos creados: ${created} (existentes se omitieron).`;
+            feedback.className = 'text-xs font-semibold mt-3 text-emerald-300';
+        }
+
+        async function editCollaborator(userId) {
+            const res = await fetch(`${API_URL}/admin/colaboradores`, { headers: {'Authorization': 'Bearer ' + token} });
+            const users = await res.json();
+            if (!res.ok) { alert('No se pudieron cargar colaboradores'); return; }
+            const user = users.find(u => u.id === userId);
+            if (!user) return;
+            selectedCollaboratorId = userId;
+            document.getElementById('edit-col-name').value = user.nombre || '';
+            document.getElementById('edit-col-email').value = user.email || '';
+            document.getElementById('edit-col-role').value = user.rol || 'operador';
+            document.getElementById('edit-col-password').value = '';
+            const modal = document.getElementById('modal-col-edit');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeCollaboratorEdit() {
+            selectedCollaboratorId = null;
+            const modal = document.getElementById('modal-col-edit');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        async function submitCollaboratorEdit(event) {
+            event.preventDefault();
+            if (!selectedCollaboratorId) return;
+            const payload = {
+                nombre: document.getElementById('edit-col-name').value.trim(),
+                email: document.getElementById('edit-col-email').value.trim(),
+                rol: document.getElementById('edit-col-role').value,
+                password: document.getElementById('edit-col-password').value.trim()
+            };
+            const res = await fetch(`${API_URL}/admin/colaboradores/${selectedCollaboratorId}`, {
+                method: 'PUT',
+                headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'No se pudo actualizar colaborador'); return; }
+            closeCollaboratorEdit();
+            await loadCollaborators();
+            await loadOperators();
+            applyFilters();
+        }
+
+        async function deleteCollaborator(userId, username) {
+            if (!confirm(`¿Desactivar colaborador ${username}?`)) return;
+            const res = await fetch(`${API_URL}/admin/colaboradores/${userId}`, {
+                method: 'DELETE',
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'No se pudo desactivar'); return; }
+            await loadCollaborators();
+            await loadOperators();
+            applyFilters();
+        }
+
+        async function loadCompaniesAdmin() {
+            const list = document.getElementById('companies-list-admin');
+            if (!list) return;
+            list.innerHTML = '<div class="col-span-3 p-4 text-slate-400 text-sm">Cargando cuentas...</div>';
+            try {
+                const res = await fetch(`${API_URL}/admin/empresas`, { headers: {'Authorization': 'Bearer ' + token} });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'No se pudo cargar empresas');
+                adminCompanies = Array.isArray(data) ? data : [];
+                if (!Array.isArray(data) || data.length === 0) {
+                    list.innerHTML = '<div class="col-span-3 p-4 text-slate-400 text-sm">No hay cuentas registradas.</div>';
+                    return;
+                }
+                list.innerHTML = data.map(c => {
+                    const initials = ((c.nombre || c.alias || '').substring(0, 2) || 'CO').toUpperCase();
+                    const statusColor = c.activo ? 'from-emerald-500 to-emerald-600' : 'from-slate-500 to-slate-600';
+                    return `
+                    <div class="rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-500/5 to-blue-600/5 hover:border-blue-400/40 transition-all flex items-stretch group overflow-hidden">
+                        <div class="w-16 bg-gradient-to-br ${statusColor} flex items-center justify-center text-white font-bold text-lg flex-shrink-0 shadow-lg">${initials}</div>
+                        <div class="flex-1 p-2 py-1.5 space-y-0 min-w-0 flex flex-col">
+                            <div class="flex items-center justify-between gap-3">
+                                <p class="text-white font-bold text-sm leading-tight line-clamp-1">${c.nombre}</p>
+                                <button onclick="editCompany(${c.id})" class="w-8 h-8 p-0 flex items-center justify-center rounded-lg bg-blue-600/50 hover:bg-blue-600/70 text-blue-200 transition-colors flex-shrink-0" title="Editar">✎</button>
+                            </div>
+                            <div class="flex items-center justify-between gap-3">
+                                <p class="text-slate-400 text-sm leading-tight line-clamp-1">${c.alias ? c.alias : c.email_user}</p>
+                                <button onclick="deleteCompany(${c.id})" class="w-8 h-8 p-0 flex items-center justify-center rounded-lg bg-red-500/50 hover:bg-red-500/70 text-red-200 transition-colors flex-shrink-0" title="Desactivar">🗑</button>
+                            </div>
+                            <div class="mt-auto pt-1">
+                                <span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold uppercase ${c.activo ? 'bg-emerald-500/30 text-emerald-200' : 'bg-red-500/30 text-red-200'}">${c.activo ? 'Activa' : 'Inactiva'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                list.innerHTML = `<div class="col-span-3 p-4 text-red-400 text-sm">${e.message}</div>`;
+            }
+        }
+
+        async function createCompany(event) {
+            event.preventDefault();
+            const feedback = document.getElementById('company-feedback');
+            const payload = {
+                nombre: document.getElementById('cmp-nombre').value.trim(),
+                alias: document.getElementById('cmp-alias').value.trim(),
+                imap_host: document.getElementById('cmp-imap-host').value.trim(),
+                imap_port: Number(document.getElementById('cmp-imap-port').value || 993),
+                email_user: document.getElementById('cmp-email-user').value.trim(),
+                email_pass: document.getElementById('cmp-email-pass').value.trim(),
+                smtp_host: document.getElementById('cmp-smtp-host').value.trim(),
+                smtp_port: Number(document.getElementById('cmp-smtp-port').value || 465)
+            };
+            feedback.textContent = 'Creando cuenta...';
+            feedback.className = 'text-xs font-semibold mt-3 text-slate-300';
+            const res = await fetch(`${API_URL}/admin/empresas`, {
+                method: 'POST',
+                headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                feedback.textContent = data.error || 'No se pudo crear cuenta';
+                feedback.className = 'text-xs font-semibold mt-3 text-red-300';
+                return;
+            }
+            document.getElementById('company-form').reset();
+            closeCreateCompanyForm();
+            feedback.textContent = `Cuenta creada: ${data.empresa.nombre}`;
+            feedback.className = 'text-xs font-semibold mt-3 text-emerald-300';
+            await loadCompaniesAdmin();
+            await loadEmpresas();
+        }
+
+        async function editCompany(id) {
+            const company = adminCompanies.find(c => c.id === id);
+            if (!company) return;
+            selectedCompanyId = id;
+            document.getElementById('edit-cmp-nombre').value = company.nombre || '';
+            document.getElementById('edit-cmp-alias').value = company.alias || '';
+            document.getElementById('edit-cmp-imap-host').value = company.imap_host || '';
+            document.getElementById('edit-cmp-imap-port').value = company.imap_port || 993;
+            document.getElementById('edit-cmp-email-user').value = company.email_user || '';
+            document.getElementById('edit-cmp-email-pass').value = '';
+            document.getElementById('edit-cmp-smtp-host').value = company.smtp_host || '';
+            document.getElementById('edit-cmp-smtp-port').value = company.smtp_port || 465;
+            document.getElementById('edit-cmp-activo').checked = !!company.activo;
+            const modal = document.getElementById('modal-cmp-edit');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeCompanyEdit() {
+            selectedCompanyId = null;
+            const modal = document.getElementById('modal-cmp-edit');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        async function submitCompanyEdit(event) {
+            event.preventDefault();
+            if (!selectedCompanyId) return;
+            const payload = {
+                nombre: document.getElementById('edit-cmp-nombre').value.trim(),
+                alias: document.getElementById('edit-cmp-alias').value.trim(),
+                imap_host: document.getElementById('edit-cmp-imap-host').value.trim(),
+                imap_port: Number(document.getElementById('edit-cmp-imap-port').value || 993),
+                email_user: document.getElementById('edit-cmp-email-user').value.trim(),
+                smtp_host: document.getElementById('edit-cmp-smtp-host').value.trim(),
+                smtp_port: Number(document.getElementById('edit-cmp-smtp-port').value || 465),
+                activo: document.getElementById('edit-cmp-activo').checked
+            };
+            const newPass = document.getElementById('edit-cmp-email-pass').value.trim();
+            if (newPass) payload.email_pass = newPass;
+            const res = await fetch(`${API_URL}/admin/empresas/${selectedCompanyId}`, {
+                method: 'PUT',
+                headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'No se pudo actualizar empresa'); return; }
+            closeCompanyEdit();
+            await loadCompaniesAdmin();
+            await loadEmpresas();
+        }
+
+        async function deleteCompany(id) {
+            const company = adminCompanies.find(c => c.id === id);
+            if (!company) return;
+            if (!confirm(`¿Desactivar cuenta de empresa ${company.nombre}?`)) return;
+            const res = await fetch(`${API_URL}/admin/empresas/${id}`, {
+                method: 'DELETE',
+                headers: {'Authorization': 'Bearer ' + token}
+            });
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'No se pudo desactivar empresa'); return; }
+            await loadCompaniesAdmin();
+            await loadEmpresas();
+        }
+
+        function getFilteredHilos() {
+            const companyFilter = document.getElementById('filter-company') ? document.getElementById('filter-company').value : 'ALL';
+            const statusFilter = document.getElementById('filter-status') ? document.getElementById('filter-status').value : 'ALL';
+            const dateFilter = document.getElementById('filter-date') ? document.getElementById('filter-date').value : 'ALL';
+            const operatorFilter = document.getElementById('filter-operator') ? document.getElementById('filter-operator').value : 'ALL';
+            const searchQuery = document.getElementById('global-search') ? document.getElementById('global-search').value.toLowerCase().trim() : '';
+
+            let filtered = hilos;
+
+            // Scope del sidebar (empresa + carpeta).
+            if (activeCompany) {
+                filtered = filtered.filter(h => h.cuenta_empresa === activeCompany && (h.folder || 'INBOX') === activeFolder);
+            }
+
+            // Filtro global de empresa desde header.
+            if (companyFilter !== 'ALL') {
+                filtered = filtered.filter(h => h.cuenta_empresa === companyFilter);
+            }
+
+            if (statusFilter !== 'ALL') {
+                filtered = filtered.filter(h => h.estado_ticket === statusFilter);
+            }
+
+            if (operatorFilter !== 'ALL') {
+                filtered = filtered.filter(h => h.asignado_a === operatorFilter);
+            }
+
+            // Filtro por Fecha
+            if (dateFilter !== 'ALL') {
+                const now = new Date();
+                const todayStr = now.toISOString().split('T')[0];
+                
+                if (dateFilter === 'TODAY') {
+                    filtered = filtered.filter(h => h.fecha && h.fecha.startsWith(todayStr));
+                } else if (dateFilter === 'YESTERDAY') {
+                    const yesterday = new Date();
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    const yesterdayStr = yesterday.toISOString().split('T')[0];
+                    filtered = filtered.filter(h => h.fecha && h.fecha.startsWith(yesterdayStr));
+                } else if (dateFilter === 'LAST7') {
+                    const last7 = new Date();
+                    last7.setDate(last7.getDate() - 7);
+                    // Comparamos timestamps para los últimos 7 días
+                    filtered = filtered.filter(h => h.fecha && new Date(h.fecha) >= last7);
+                }
+            }
+
+            if (searchQuery) {
+                filtered = filtered.filter(h =>
+                    (h.asunto || '').toLowerCase().includes(searchQuery) ||
+                    (h.remitente || '').toLowerCase().includes(searchQuery) ||
+                    (h.mensaje || '').toLowerCase().includes(searchQuery)
+                );
+            }
+
+            return filtered;
+        }
+
+        function isNoGlobalFilterApplied() {
+            const companyFilter = document.getElementById('filter-company') ? document.getElementById('filter-company').value : 'ALL';
+            const statusFilter = document.getElementById('filter-status') ? document.getElementById('filter-status').value : 'ALL';
+            const dateFilter = document.getElementById('filter-date') ? document.getElementById('filter-date').value : 'ALL';
+            const operatorFilter = document.getElementById('filter-operator') ? document.getElementById('filter-operator').value : 'ALL';
+            const searchQuery = document.getElementById('global-search') ? document.getElementById('global-search').value.trim() : '';
+            return companyFilter === 'ALL' && statusFilter === 'ALL' && dateFilter === 'ALL' && operatorFilter === 'ALL' && !searchQuery;
+        }
+
+        function applyFilters() {
+            saveFilterState();
+            renderThreads();
+            updateStats();
+            updateCharts();
+            const company = document.getElementById('filter-company').value;
+            const status = document.getElementById('filter-status').value;
+            const date = document.getElementById('filter-date').value;
+            const op = document.getElementById('filter-operator').value;
+            const search = document.getElementById('global-search').value;
+            
+            let text = status === 'ALL' ? 'Todos los estados' : status;
+            if(company !== 'ALL') text = `${company} • ${text}`;
+            
+            if(date !== 'ALL') {
+                const dateLabels = { 'TODAY': 'Hoy', 'YESTERDAY': 'Ayer', 'LAST7': 'Últimos 7 días' };
+                text += ` • ${dateLabels[date] || date}`;
+            }
+            
+            if(op !== 'ALL') text += ` • ${op}`;
+            if(search) text += ` • Buscando: "${search}"`;
+            
+            const indicator = document.getElementById('filter-status-indicator');
+            if(indicator) indicator.innerText = text;
+        }
+        function debounceApplyFilters() {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => applyFilters(), 250);
+        }
+
+        function getCurrentFilterState() {
+            return {
+                company: document.getElementById('filter-company') ? document.getElementById('filter-company').value : 'ALL',
+                status: document.getElementById('filter-status') ? document.getElementById('filter-status').value : 'ALL',
+                date: document.getElementById('filter-date') ? document.getElementById('filter-date').value : 'ALL',
+                operator: document.getElementById('filter-operator') ? document.getElementById('filter-operator').value : 'ALL',
+                search: document.getElementById('global-search') ? document.getElementById('global-search').value : '',
+                trendMode: document.getElementById('trend-mode') ? document.getElementById('trend-mode').value : 'daily'
+            };
+        }
+
+        function saveFilterState() {
+            try {
+                localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(getCurrentFilterState()));
+            } catch (e) {}
+        }
+
+        function restoreFilterState() {
+            try {
+                const raw = localStorage.getItem(FILTERS_STORAGE_KEY);
+                if (!raw) return;
+                const state = JSON.parse(raw);
+
+                const filterCompany = document.getElementById('filter-company');
+                const filterStatus = document.getElementById('filter-status');
+                const filterDate = document.getElementById('filter-date');
+                const filterOperator = document.getElementById('filter-operator');
+                const globalSearch = document.getElementById('global-search');
+                const trendMode = document.getElementById('trend-mode');
+
+                if (filterCompany && state.company && [...filterCompany.options].some(o => o.value === state.company)) {
+                    filterCompany.value = state.company;
+                }
+                if (filterStatus && state.status && [...filterStatus.options].some(o => o.value === state.status)) {
+                    filterStatus.value = state.status;
+                }
+                if (filterDate && state.date && [...filterDate.options].some(o => o.value === state.date)) {
+                    filterDate.value = state.date;
+                }
+                if (filterOperator && state.operator && [...filterOperator.options].some(o => o.value === state.operator)) {
+                    filterOperator.value = state.operator;
+                }
+                if (globalSearch && typeof state.search === 'string') {
+                    globalSearch.value = state.search;
+                }
+                if (trendMode && state.trendMode && [...trendMode.options].some(o => o.value === state.trendMode)) {
+                    trendMode.value = state.trendMode;
+                }
+            } catch (e) {}
+        }
+
+        function resetFilters() {
+            const filterCompany = document.getElementById('filter-company');
+            const filterStatus = document.getElementById('filter-status');
+            const filterDate = document.getElementById('filter-date');
+            const filterOperator = document.getElementById('filter-operator');
+            const globalSearch = document.getElementById('global-search');
+
+            if (filterCompany) filterCompany.value = 'ALL';
+            if (filterStatus) filterStatus.value = 'ALL';
+            if (filterDate) filterDate.value = 'ALL';
+            if (filterOperator) filterOperator.value = 'ALL';
+            if (globalSearch) globalSearch.value = '';
+
+            applyFilters();
+        }
+
+        function onTrendModeChange() {
+            saveFilterState();
+            updateCharts();
+        }
+    </script>
+</body>
+</html>
