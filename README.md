@@ -1,4 +1,4 @@
-# 📧 Agent Email AIRIS - Versión V1.0.12
+# 📧 Agent Email AIRIS - Versión V1.0.13
 
 Este es el sistema SaaS unificado de gestión de correos electrónicos. Se ha refactorizado para eliminar dependencias externas (como n8n) y utilizar una arquitectura limpia de **Python (Flask) + SQLite**.
 
@@ -91,5 +91,53 @@ Para habilitar la generación automática de respuestas:
 
 ---
 
-**Última actualización:** jueves, 16 de abril de 2026
+---
+
+## �对比 Cambios de V1.0.11 a V1.0.13
+
+### 🔄 Cambios en el Backend (`server.py`)
+- **Líneas 1-50:** Imports y configuración centralizada con `config.py`
+- **Líneas 97-108:** CORS configurado con whitelist desde `config.CORS_ALLOWED_ORIGINS`
+- **Líneas 154-206:** API de autenticación completa (login, verify token)
+- **Líneas 290-375:** Actualización de hilos con sincronización IMAP automática
+- **Líneas 687-763:** APIs de administración: db-stats, db-optimize, backups, restore
+- **Líneas 765-840:** Sincronización IMAP multi-carpetas (INBOX, SENT, DRAFTS, TRASH)
+- **Líneas 883-976:** Motor IA con soporte multi-modelo (Gemini 1.5/2.0/2.5/3.1)
+- **Líneas 977-1230:** CRUD completo: etiquetas, borradores, envíos programados
+- **Líneas 1237-1330:** Envío SMTP con copias en IMAP
+
+### 🆕 Nuevas Funcionalidades V1.0.12/V1.0.13
+| # | Feature | Archivo |
+|---|---------|---------|
+| 1 | Health check endpoint (`/api/health`) | `server.py:147-151` |
+| 2 | Sincronización IMAP por carpetas | `server.py:776-826` |
+| 3 | Motor IA multi-modelo | `server.py:883-976` |
+| 4 | CRUD Etiquetas | `server.py:977-1083` |
+| 5 | API Borradores | `server.py:1085-1168` |
+| 6 | Envíos Programados | `server.py:1170-1235` |
+| 7 | Backup/Restore | `backup_manager.py` |
+| 8 | Optimización BD | `database.py:optimize_all()` |
+
+### 🔧 Archivos del Backend
+| Archivo | Líneas | Propósito |
+|---------|-------|-----------|
+| `server.py` | 1330+ | API REST completa |
+| `config.py` | - | Configuración centralizada |
+| `security.py` | - | Headers y CORS |
+| `database.py` | - | Gestión SQLite |
+| `backup_manager.py` | - | Backups automáticos |
+| `health.py` | - | Health checks |
+| `init_db.py` | - | Schema inicial |
+
+### 📊 Comparación de Ramas
+```
+master (V1.0.13)   → Versión actual con todas las features
+v1.0.11            → Rama anterior (sin motor IA multi-modelo, sin envíos programados)
+```
+
+**Diferencia estimada:** ~200 líneas de código nuevas en server.py
+
+---
+
+**Última actualización:** lunes, 20 de abril de 2026
 **Objetivo:** Mantener el código en `index.html` como la única fuente de verdad para el panel administrativo.
