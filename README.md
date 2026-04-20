@@ -93,7 +93,7 @@ Para habilitar la generación automática de respuestas:
 
 ---
 
-## �对比 Cambios de V1.0.11 a V1.0.13
+## 📊 Cambios de V1.0.11 a V1.0.13
 
 ### 🔄 Cambios en el Backend (`server.py`)
 - **Líneas 1-50:** Imports y configuración centralizada con `config.py`
